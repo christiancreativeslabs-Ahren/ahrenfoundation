@@ -8,7 +8,7 @@ import Footer from "@/components/Footer";
 import { FadeUp, GradientOrb, SectionLabel } from "@/components/ui/custom";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import QuickLoginForm from "./quick-login-form";
+// import QuickLoginForm from "./quick-login-form";
 
 type LoginPageProps = {
   sectionLabel: string;
@@ -131,14 +131,14 @@ export default async function QuickLoginPage({
               <div className="relative">
                 <div className="absolute -left-6 top-10 hidden h-24 w-24 rounded-full border border-[rgba(0,201,255,0.18)] lg:block" />
                 <div className="absolute -right-4 bottom-12 hidden h-16 w-16 rounded-full border border-[rgba(0,255,157,0.18)] lg:block" />
-                <QuickLoginForm
+                {/* <QuickLoginForm
                   callbackURL={callbackURL}
                   newUserCallbackURL={newUserCallbackURL}
                   newUserLabel={newUserLabel}
                   note={note}
                   defaultEmail={defaultEmail}
                   defaultPassword={defaultPassword}
-                />
+                /> */}
                 <div className="mt-4 rounded-2xl border border-[rgba(0,201,255,0.08)] bg-[rgba(17,24,80,0.55)] px-4 py-3 text-xs text-[#8892b0]">
                   By signing in you agree to keep the community space respectful
                   and aligned with the mission.

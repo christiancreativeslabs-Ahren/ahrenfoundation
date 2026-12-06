@@ -11,5 +11,6 @@ export function serializeJoinApplicationListQueryKey(
     search: input.search ?? "",
     applicationType: input.applicationType ?? "all",
     status: input.status ?? null,
+    loginStatus: input.loginStatus ?? null,
   });
 }

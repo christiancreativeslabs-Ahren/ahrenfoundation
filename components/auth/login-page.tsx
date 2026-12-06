@@ -62,7 +62,7 @@ export default async function LoginPage({
     {
       icon: <Zap size={16} />,
       title: "Fast sign-in",
-      text: "Use Google or email/password with a polished mobile-friendly flow.",
+      text: "Sign in with your email and password from any device.",
     },
   ];
 

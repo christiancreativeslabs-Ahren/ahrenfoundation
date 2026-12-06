@@ -1,5 +1,10 @@
 import type { JoinApplicationListInput } from "@/lib/admin/join-applications";
 
+import {
+  LOGIN_STATUS_VALUES,
+  type LoginStatusFilter,
+} from "@/lib/admin/login-status";
+
 export const DEFAULT_JOIN_APPLICATION_LIST_PAGE_SIZE = 20;
 
 export type RawJoinApplicationListParams = Record<
@@ -26,6 +31,7 @@ export function parseJoinApplicationListInput(
   const applicationType = first(params.applicationType);
   const status = first(params.status);
   const direction = first(params.direction);
+  const loginStatus = first(params.loginStatus);
 
   return {
     page: parsePositiveInt(first(params.page), 1),
@@ -36,6 +42,9 @@ export function parseJoinApplicationListInput(
         DEFAULT_JOIN_APPLICATION_LIST_PAGE_SIZE,
       ),
     ),
+    loginStatus: LOGIN_STATUS_VALUES.includes(loginStatus as LoginStatusFilter)
+      ? (loginStatus as LoginStatusFilter)
+      : undefined,
     cursor: first(params.cursor) || undefined,
     direction: DIRECTIONS.includes(direction as (typeof DIRECTIONS)[number])
       ? (direction as JoinApplicationListInput["direction"])

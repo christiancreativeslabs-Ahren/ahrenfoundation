@@ -184,12 +184,89 @@ export async function ensureAhrenWorkbookProgram() {
   return { program, modules: moduleRows };
 }
 
+// export async function enrollMemberInWorkbookProgram(
+//   programMemberId: string,
+//   signedUpAt = new Date(),
+// ) {
+//   const { program, modules } = await ensureAhrenWorkbookProgram();
+//   const startsAt = getAhrenCohortStartDate();
+
+//   const [member] = await db
+//     .select()
+//     .from(programMembers)
+//     .where(eq(programMembers.id, programMemberId))
+//     .limit(1);
+
+//   if (!member) {
+//     throw new Error("Program member was not found.");
+//   }
+
+//   if (member.role !== "youth" && member.role !== "community") {
+//     throw new Error(
+//       "Only youth or community members can be synced into Workbook module deliveries.",
+//     );
+//   }
+
+//   const [enrollment] = await db
+//     .insert(programEnrollments)
+//     .values({
+//       programId: program.id,
+//       programMemberId,
+//       status: "active",
+//       signedUpAt,
+//       startsAt,
+//       payload: {
+//         generatedFromProgramSlug: program.slug,
+//         signedUpAt: signedUpAt.toISOString(),
+//         cohortStartDate: startsAt.toISOString(),
+//       },
+//     })
+//     .onConflictDoUpdate({
+//       target: [
+//         programEnrollments.programMemberId,
+//         programEnrollments.programId,
+//       ],
+//       set: {
+//         status: "active",
+//         startsAt,
+//         updatedAt: new Date(),
+//       },
+//     })
+//     .returning();
+
+//   for (const module of modules) {
+//     await db
+//       .insert(moduleDeliveries)
+//       .values({
+//         enrollmentId: enrollment.id,
+//         moduleId: module.id,
+//         programMemberId,
+//         recipientEmail: member.email,
+//         accessToken: createId(),
+//         status: "scheduled",
+//         scheduledFor: addDays(startsAt, module.sendOffsetDays),
+//         payload: {
+//           moduleNumber: module.moduleNumber,
+//           moduleKey: module.moduleKey,
+//         },
+//       })
+//       .onConflictDoNothing({
+//         target: [moduleDeliveries.enrollmentId, moduleDeliveries.moduleId],
+//       });
+//   }
+
+//   return enrollment;
+// }
+
 export async function enrollMemberInWorkbookProgram(
   programMemberId: string,
   signedUpAt = new Date(),
 ) {
   const { program, modules } = await ensureAhrenWorkbookProgram();
-  const startsAt = getAhrenCohortStartDate();
+
+  // Each member starts the day they're enrolled (= approved).
+  // Existing enrollments keep their original start date (see onConflict below).
+  const startsAt = new Date();
 
   const [member] = await db
     .select()
@@ -218,7 +295,7 @@ export async function enrollMemberInWorkbookProgram(
       payload: {
         generatedFromProgramSlug: program.slug,
         signedUpAt: signedUpAt.toISOString(),
-        cohortStartDate: startsAt.toISOString(),
+        startsAt: startsAt.toISOString(),
       },
     })
     .onConflictDoUpdate({
@@ -226,9 +303,9 @@ export async function enrollMemberInWorkbookProgram(
         programEnrollments.programMemberId,
         programEnrollments.programId,
       ],
+      // Do NOT touch startsAt here, or re-approving someone would reset their schedule.
       set: {
         status: "active",
-        startsAt,
         updatedAt: new Date(),
       },
     })
@@ -244,7 +321,7 @@ export async function enrollMemberInWorkbookProgram(
         recipientEmail: member.email,
         accessToken: createId(),
         status: "scheduled",
-        scheduledFor: addDays(startsAt, module.sendOffsetDays),
+        scheduledFor: addDays(enrollment.startsAt, module.sendOffsetDays),
         payload: {
           moduleNumber: module.moduleNumber,
           moduleKey: module.moduleKey,

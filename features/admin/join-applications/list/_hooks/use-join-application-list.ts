@@ -1,8 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { parseAsInteger, parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  parseAsInteger,
+  parseAsString,
+  parseAsStringLiteral,
+  useQueryStates,
+} from "nuqs";
+
+import { LOGIN_STATUS_VALUES } from "@/lib/admin/login-status";
 import type {
   JoinApplicationListInput,
   JoinApplicationListResponse,
@@ -27,16 +38,22 @@ async function fetchJoinApplicationList(input: JoinApplicationListInput) {
   params.set("page", String(input.page));
   params.set("limit", String(input.limit));
   params.set("direction", input.direction);
+
   if (input.cursor) params.set("cursor", input.cursor);
   if (input.search) params.set("search", input.search);
-  if (input.applicationType) params.set("applicationType", input.applicationType);
+  if (input.applicationType)
+    params.set("applicationType", input.applicationType);
   if (input.status) params.set("status", input.status);
+  if (input.loginStatus) params.set("loginStatus", input.loginStatus);
 
-  const response = await fetch(`/api/admin/join-applications?${params.toString()}`, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
+  const response = await fetch(
+    `/api/admin/join-applications?${params.toString()}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    },
+  );
 
   if (!response.ok) {
     throw new Error("Failed to fetch join applications");
@@ -59,14 +76,20 @@ export function useJoinApplicationList({
       cursor: parseAsString,
       direction: parseAsStringLiteral(directionValues).withDefault("next"),
       search: parseAsString.withDefault(""),
-      applicationType: parseAsStringLiteral(applicationTypeValues).withDefault("all"),
+      applicationType: parseAsStringLiteral(applicationTypeValues).withDefault(
+        "all",
+      ),
       status: parseAsStringLiteral(statusValues),
+      loginStatus: parseAsStringLiteral(LOGIN_STATUS_VALUES),
     },
     { shallow: false },
   );
 
   const currentInput = useMemo(
-    () => parseJoinApplicationListInput(params as unknown as RawJoinApplicationListParams),
+    () =>
+      parseJoinApplicationListInput(
+        params as unknown as RawJoinApplicationListParams,
+      ),
     [params],
   );
 
@@ -96,7 +119,11 @@ export function useJoinApplicationList({
       direction: "next",
     };
     void queryClient.prefetchQuery({
-      queryKey: ["admin", "join-applications", serializeJoinApplicationListQueryKey(nextInput)],
+      queryKey: [
+        "admin",
+        "join-applications",
+        serializeJoinApplicationListQueryKey(nextInput),
+      ],
       queryFn: () => fetchJoinApplicationList(nextInput),
       staleTime: 30_000,
     });
@@ -111,6 +138,7 @@ export function useJoinApplicationList({
       search: string | null;
       applicationType: JoinApplicationListInput["applicationType"] | null;
       status: JoinApplicationListInput["status"] | null;
+      loginStatus: JoinApplicationListInput["loginStatus"] | null;
       limit: number | null;
     }>,
   ) => {

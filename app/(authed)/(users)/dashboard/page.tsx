@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/db";
 import { programMembers } from "@/db/schema";
@@ -44,7 +44,10 @@ export default async function MemberDashboardPage() {
   const [member] = await db
     .select()
     .from(programMembers)
-    .where(eq(programMembers.email, session.user.email))
+    // .where(eq(programMembers.email, session.user.email))
+    .where(
+      sql`lower(${programMembers.email}) = ${session.user.email.toLowerCase()}`,
+    )
     .limit(1);
 
   if (!member) {
@@ -58,7 +61,7 @@ export default async function MemberDashboardPage() {
   const isVerified = member.status === "verified_member";
   // member.role == "community" ? true : member.status === "verified_member";
 
-  console.log({ member });
+  // console.log({ member });
 
   if (!isVerified) {
     return (

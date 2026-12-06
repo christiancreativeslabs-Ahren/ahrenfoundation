@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, or } from "drizzle-orm";
+import { asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   emailEvents,
@@ -31,16 +31,31 @@ export function getString(value: unknown) {
 
 export function getStringArray(value: unknown) {
   return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    ? value.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0,
+      )
     : [];
 }
 
 export function getFaithPayload(payload: JsonRecord) {
   const faith = asRecord(payload?.faith);
   return {
-    bornAgain: getString(payload?.faithBornAgain ?? payload?.mentorFaithBornAgain ?? faith?.bornAgain),
-    holySpirit: getString(payload?.faithHolySpirit ?? payload?.mentorFaithHolySpirit ?? faith?.holySpirit),
-    dependency: getString(payload?.faithDependency ?? payload?.mentorFaithDependency ?? faith?.dependency),
+    bornAgain: getString(
+      payload?.faithBornAgain ??
+        payload?.mentorFaithBornAgain ??
+        faith?.bornAgain,
+    ),
+    holySpirit: getString(
+      payload?.faithHolySpirit ??
+        payload?.mentorFaithHolySpirit ??
+        faith?.holySpirit,
+    ),
+    dependency: getString(
+      payload?.faithDependency ??
+        payload?.mentorFaithDependency ??
+        faith?.dependency,
+    ),
   };
 }
 
@@ -52,16 +67,26 @@ function buildYouthApplicationPayload(application: Record<string, unknown>) {
     sex: getString(application.sex ?? rawPayload?.sex),
     skills: getStringArray(application.skills ?? rawPayload?.skills),
     skillsOther: getString(application.skillsOther ?? rawPayload?.skillsOther),
-    skillsToLearn: getString(application.skillsToLearn ?? rawPayload?.skillsToLearn),
-    availability: getStringArray(application.availability ?? rawPayload?.availability),
+    skillsToLearn: getString(
+      application.skillsToLearn ?? rawPayload?.skillsToLearn,
+    ),
+    availability: getStringArray(
+      application.availability ?? rawPayload?.availability,
+    ),
     whyJoin: getString(application.whyJoin ?? rawPayload?.whyJoin),
     faithBornAgain: getString(
-      application.faithBornAgain ?? rawPayload?.faithBornAgain ?? rawFaith?.bornAgain,
+      application.faithBornAgain ??
+        rawPayload?.faithBornAgain ??
+        rawFaith?.bornAgain,
     ),
     faithHolySpirit: getString(
-      application.faithHolySpirit ?? rawPayload?.faithHolySpirit ?? rawFaith?.holySpirit,
+      application.faithHolySpirit ??
+        rawPayload?.faithHolySpirit ??
+        rawFaith?.holySpirit,
     ),
-    faithDependency: getString(rawPayload?.faithDependency ?? rawFaith?.dependency),
+    faithDependency: getString(
+      rawPayload?.faithDependency ?? rawFaith?.dependency,
+    ),
     testimony: getString(rawPayload?.testimony ?? application.testimony),
   };
 }
@@ -83,35 +108,38 @@ function countByStatus<T extends { status: string }>(rows: T[]) {
 }
 
 export async function getAdminDashboardMetrics() {
-  const [
-    applications,
-    enrollments,
-    deliveries,
-    submissions,
-    recentEvents,
-  ] = await Promise.all([
-    db.select().from(joinApplications),
-    db.select().from(programEnrollments),
-    db.select().from(moduleDeliveries),
-    db.select().from(moduleSubmissions),
-    db
-      .select({
-        event: engagementEvents,
-        member: programMembers,
-        module: programModules,
-      })
-      .from(engagementEvents)
-      .leftJoin(programMembers, eq(programMembers.id, engagementEvents.programMemberId))
-      .leftJoin(programModules, eq(programModules.id, engagementEvents.moduleId))
-      .orderBy(desc(engagementEvents.createdAt))
-      .limit(8),
-  ]);
+  const [applications, enrollments, deliveries, submissions, recentEvents] =
+    await Promise.all([
+      db.select().from(joinApplications),
+      db.select().from(programEnrollments),
+      db.select().from(moduleDeliveries),
+      db.select().from(moduleSubmissions),
+      db
+        .select({
+          event: engagementEvents,
+          member: programMembers,
+          module: programModules,
+        })
+        .from(engagementEvents)
+        .leftJoin(
+          programMembers,
+          eq(programMembers.id, engagementEvents.programMemberId),
+        )
+        .leftJoin(
+          programModules,
+          eq(programModules.id, engagementEvents.moduleId),
+        )
+        .orderBy(desc(engagementEvents.createdAt))
+        .limit(8),
+    ]);
 
   const applicationStatus = countByStatus(applications);
   const enrollmentStatus = countByStatus(enrollments);
   const deliveryStatus = countByStatus(deliveries);
   const completedDeliveries = deliveries.filter(
-    (delivery) => Boolean(delivery.assignmentSubmittedAt) || delivery.status === "completed",
+    (delivery) =>
+      Boolean(delivery.assignmentSubmittedAt) ||
+      delivery.status === "completed",
   ).length;
   const completionRate = deliveries.length
     ? Math.round((completedDeliveries / deliveries.length) * 100)
@@ -163,23 +191,38 @@ export async function getJoinApplicationDetail(applicationId: string) {
 
   if (!row) return null;
 
-  const mergedPayload = buildYouthApplicationPayload(row.application as Record<string, unknown>);
+  const mergedPayload = buildYouthApplicationPayload(
+    row.application as Record<string, unknown>,
+  );
 
-  const linkedUser = row.member?.userId
-    ? (
-        await db
-          .select()
-          .from(users)
-          .where(eq(users.id, row.member.userId))
-          .limit(1)
-      )[0] ?? null
-    : (
-        await db
-          .select()
-          .from(users)
-          .where(eq(users.email, row.application.email))
-          .limit(1)
-      )[0] ?? null;
+  // const linkedUser = row.member?.userId
+  //   ? (
+  //       await db
+  //         .select()
+  //         .from(users)
+  //         .where(eq(users.id, row.member.userId))
+  //         .limit(1)
+  //     )[0] ?? null
+  //   : (
+  //       await db
+  //         .select()
+  //         .from(users)
+  //         .where(eq(users.email, row.application.email))
+  //         .limit(1)
+  //     )[0] ?? null;
+
+  const linkedUser =
+    (
+      await db
+        .select()
+        .from(users)
+        .where(
+          row.member?.userId
+            ? eq(users.id, row.member.userId)
+            : sql`lower(${users.email}) = ${row.application.email.toLowerCase()}`,
+        )
+        .limit(1)
+    )[0] ?? null;
 
   const enrollments = row.member
     ? await db
@@ -194,7 +237,10 @@ export async function getJoinApplicationDetail(applicationId: string) {
   const welcomeEmails = await db
     .select()
     .from(emailEvents)
-    .where(eq(emailEvents.recipientEmail, row.application.email))
+    // .where(eq(emailEvents.recipientEmail, row.application.email))
+    .where(
+      sql`lower(${emailEvents.recipientEmail}) = ${row.application.email.toLowerCase()}`,
+    )
     .orderBy(desc(emailEvents.createdAt))
     .limit(20);
 
@@ -229,7 +275,10 @@ export async function getProgramMemberJourneyData(memberId: string) {
       module: programModules,
     })
     .from(moduleDeliveries)
-    .innerJoin(programEnrollments, eq(programEnrollments.id, moduleDeliveries.enrollmentId))
+    .innerJoin(
+      programEnrollments,
+      eq(programEnrollments.id, moduleDeliveries.enrollmentId),
+    )
     .innerJoin(programModules, eq(programModules.id, moduleDeliveries.moduleId))
     .where(eq(moduleDeliveries.programMemberId, member.id))
     .orderBy(desc(programModules.moduleNumber));
@@ -259,7 +308,10 @@ export async function getProgramMemberJourneyData(memberId: string) {
         .orderBy(desc(mentorshipSessions.sessionNumber))
     : [];
 
-  const latestSubmissionByModule = new Map<string, typeof submissions[number]>();
+  const latestSubmissionByModule = new Map<
+    string,
+    (typeof submissions)[number]
+  >();
   for (const submission of submissions) {
     if (!latestSubmissionByModule.has(submission.moduleId)) {
       latestSubmissionByModule.set(submission.moduleId, submission);
@@ -279,8 +331,13 @@ export async function getProgramMemberJourneyData(memberId: string) {
           prompt: moduleQuestions.prompt,
         })
         .from(moduleSubmissionAnswers)
-        .innerJoin(moduleQuestions, eq(moduleQuestions.id, moduleSubmissionAnswers.questionId))
-        .where(inArray(moduleSubmissionAnswers.submissionId, latestSubmissionIds))
+        .innerJoin(
+          moduleQuestions,
+          eq(moduleQuestions.id, moduleSubmissionAnswers.questionId),
+        )
+        .where(
+          inArray(moduleSubmissionAnswers.submissionId, latestSubmissionIds),
+        )
         .orderBy(asc(moduleQuestions.questionNumber))
     : [];
 
@@ -293,7 +350,10 @@ export async function getProgramMemberJourneyData(memberId: string) {
         .orderBy(desc(emailEvents.createdAt))
     : [];
 
-  const latestEmailEventByDelivery = new Map<string, typeof deliveryEmailEvents[number]>();
+  const latestEmailEventByDelivery = new Map<
+    string,
+    (typeof deliveryEmailEvents)[number]
+  >();
   for (const event of deliveryEmailEvents) {
     if (event.deliveryId && !latestEmailEventByDelivery.has(event.deliveryId)) {
       latestEmailEventByDelivery.set(event.deliveryId, event);
@@ -351,8 +411,14 @@ export async function getWorkbookDeliveryOverviewData() {
         module: programModules,
       })
       .from(moduleSubmissions)
-      .innerJoin(programMembers, eq(programMembers.id, moduleSubmissions.programMemberId))
-      .innerJoin(programModules, eq(programModules.id, moduleSubmissions.moduleId))
+      .innerJoin(
+        programMembers,
+        eq(programMembers.id, moduleSubmissions.programMemberId),
+      )
+      .innerJoin(
+        programModules,
+        eq(programModules.id, moduleSubmissions.moduleId),
+      )
       .orderBy(desc(moduleSubmissions.submittedAt))
       .limit(8),
     db
@@ -362,7 +428,10 @@ export async function getWorkbookDeliveryOverviewData() {
         module: programModules,
       })
       .from(emailEvents)
-      .leftJoin(programMembers, eq(programMembers.id, emailEvents.programMemberId))
+      .leftJoin(
+        programMembers,
+        eq(programMembers.id, emailEvents.programMemberId),
+      )
       .leftJoin(programModules, eq(programModules.id, emailEvents.moduleId))
       .orderBy(desc(emailEvents.createdAt))
       .limit(8),
@@ -386,11 +455,20 @@ export async function getEmailEventLogData() {
       campaign: bulkEmailCampaigns,
     })
     .from(emailEvents)
-    .leftJoin(programMembers, eq(programMembers.id, emailEvents.programMemberId))
+    .leftJoin(
+      programMembers,
+      eq(programMembers.id, emailEvents.programMemberId),
+    )
     .leftJoin(programModules, eq(programModules.id, emailEvents.moduleId))
     .leftJoin(moduleDeliveries, eq(moduleDeliveries.id, emailEvents.deliveryId))
-    .leftJoin(programEnrollments, eq(programEnrollments.id, emailEvents.enrollmentId))
-    .leftJoin(bulkEmailCampaigns, eq(bulkEmailCampaigns.id, emailEvents.bulkEmailCampaignId))
+    .leftJoin(
+      programEnrollments,
+      eq(programEnrollments.id, emailEvents.enrollmentId),
+    )
+    .leftJoin(
+      bulkEmailCampaigns,
+      eq(bulkEmailCampaigns.id, emailEvents.bulkEmailCampaignId),
+    )
     .orderBy(desc(emailEvents.createdAt))
     .limit(200);
 }
@@ -405,10 +483,19 @@ export async function getEngagementLogData() {
       enrollment: programEnrollments,
     })
     .from(engagementEvents)
-    .leftJoin(programMembers, eq(programMembers.id, engagementEvents.programMemberId))
+    .leftJoin(
+      programMembers,
+      eq(programMembers.id, engagementEvents.programMemberId),
+    )
     .leftJoin(programModules, eq(programModules.id, engagementEvents.moduleId))
-    .leftJoin(moduleDeliveries, eq(moduleDeliveries.id, engagementEvents.deliveryId))
-    .leftJoin(programEnrollments, eq(programEnrollments.id, engagementEvents.enrollmentId))
+    .leftJoin(
+      moduleDeliveries,
+      eq(moduleDeliveries.id, engagementEvents.deliveryId),
+    )
+    .leftJoin(
+      programEnrollments,
+      eq(programEnrollments.id, engagementEvents.enrollmentId),
+    )
     .orderBy(desc(engagementEvents.createdAt))
     .limit(200);
 }
@@ -422,9 +509,18 @@ export async function getWorkbookSubmissionReviewData() {
       delivery: moduleDeliveries,
     })
     .from(moduleSubmissions)
-    .innerJoin(programMembers, eq(programMembers.id, moduleSubmissions.programMemberId))
-    .innerJoin(programModules, eq(programModules.id, moduleSubmissions.moduleId))
-    .innerJoin(moduleDeliveries, eq(moduleDeliveries.id, moduleSubmissions.deliveryId))
+    .innerJoin(
+      programMembers,
+      eq(programMembers.id, moduleSubmissions.programMemberId),
+    )
+    .innerJoin(
+      programModules,
+      eq(programModules.id, moduleSubmissions.moduleId),
+    )
+    .innerJoin(
+      moduleDeliveries,
+      eq(moduleDeliveries.id, moduleSubmissions.deliveryId),
+    )
     .orderBy(desc(moduleSubmissions.submittedAt))
     .limit(100);
 
@@ -437,7 +533,10 @@ export async function getWorkbookSubmissionReviewData() {
           question: moduleQuestions,
         })
         .from(moduleSubmissionAnswers)
-        .innerJoin(moduleQuestions, eq(moduleQuestions.id, moduleSubmissionAnswers.questionId))
+        .innerJoin(
+          moduleQuestions,
+          eq(moduleQuestions.id, moduleSubmissionAnswers.questionId),
+        )
         .where(inArray(moduleSubmissionAnswers.submissionId, submissionIds))
         .orderBy(desc(moduleSubmissionAnswers.createdAt))
     : [];
@@ -456,9 +555,8 @@ export async function getWorkbookSubmissionReviewData() {
   return submissionRows.map((row) => ({
     ...row,
     answers: (answersBySubmission.get(row.submission.id) ?? []).sort(
-      (left, right) => left.question.questionNumber - right.question.questionNumber,
+      (left, right) =>
+        left.question.questionNumber - right.question.questionNumber,
     ),
   }));
 }
-
-

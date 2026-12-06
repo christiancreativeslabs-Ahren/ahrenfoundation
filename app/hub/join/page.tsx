@@ -55,7 +55,7 @@ export default function HubJoinPage() {
               <p className="mt-8 text-center text-sm text-[#8892b0]">
                 Already a member?{" "}
                 <Link
-                  href="/login"
+                  href="/hub/login"
                   className="font-semibold text-[#00c9ff] hover:underline"
                 >
                   Log in

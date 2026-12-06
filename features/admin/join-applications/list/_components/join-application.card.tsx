@@ -5,6 +5,7 @@ import type { JoinApplicationListRow } from "@/lib/admin/join-applications";
 import type { MentorAssignmentCandidate } from "@/lib/admin/mentor-assignments";
 import { formatStatus, statusVariant } from "./join-application.columns";
 import { JoinApplicationActions } from "./join-application.actions";
+import { LoginStatusBadge } from "@/components/admin/login-status-badge";
 
 export function JoinApplicationCard({
   application,
@@ -97,6 +98,14 @@ export function JoinApplicationCard({
             {application.memberCurrentStep
               ? formatStatus(application.memberCurrentStep)
               : "-"}
+          </div>
+        </div>
+        <div className="col-span-2 border-t border-white/10 px-4 py-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#00c9ff]">
+            Login
+          </div>
+          <div className="mt-2">
+            <LoginStatusBadge status={application.loginStatus} />
           </div>
         </div>
       </div>

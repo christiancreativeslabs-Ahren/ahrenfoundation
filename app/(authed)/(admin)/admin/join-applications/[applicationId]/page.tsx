@@ -5,13 +5,20 @@ import {
   resendModuleDelivery,
   rescheduleModuleDeliveryAction,
   retryFailedModuleDelivery,
-  grantVerifiedStatus,
+  // grantVerifiedStatus,
   syncMemberWorkbookDeliveriesAction,
   updateMentorWorkflowMilestone,
   updateMentorshipSession,
-  updateJoinApplicationStatus,
+  // updateJoinApplicationStatus,
   permanentlyDeleteProgramMemberAction,
 } from "@/actions/admin";
+
+import { ApplicationReviewButtons } from "@/components/admin/application-review-buttons";
+import { SendPasswordLinkDialog } from "@/components/admin/send-password-link-dialog";
+import { LoginStatusBadge } from "@/components/admin/login-status-badge";
+import { getMemberAccountAccess } from "@/lib/auth/account-setup";
+import { LOGIN_STATUS_HINTS } from "@/lib/admin/login-status";
+
 import {
   formatAdminDate,
   getFaithPayload,
@@ -54,10 +61,10 @@ export const dynamic = "force-dynamic";
 
 const initialActionState = { ok: false, message: "" };
 
-async function reviewApplicationAction(formData: FormData) {
-  "use server";
-  await updateJoinApplicationStatus(initialActionState, formData);
-}
+// async function reviewApplicationAction(formData: FormData) {
+//   "use server";
+//   await updateJoinApplicationStatus(initialActionState, formData);
+// }
 
 async function permanentlyDeleteMemberAction(formData: FormData) {
   "use server";
@@ -78,10 +85,10 @@ async function syncDeliveriesAction(formData: FormData) {
   await syncMemberWorkbookDeliveriesAction(initialActionState, formData);
 }
 
-async function verifyMemberAction(formData: FormData) {
-  "use server";
-  await grantVerifiedStatus(initialActionState, formData);
-}
+// async function verifyMemberAction(formData: FormData) {
+//   "use server";
+//   await grantVerifiedStatus(initialActionState, formData);
+// }
 
 async function issueCertificateAction(formData: FormData) {
   "use server";
@@ -209,6 +216,7 @@ export default async function JoinApplicationDetailPage({
   const memberJourney = detail.member
     ? await getProgramMemberJourneyData(detail.member.id)
     : null;
+  const access = member ? await getMemberAccountAccess(member) : null;
   const mentors = detail.member ? await getMentorAssignmentCandidates() : [];
   const moduleDeliveries = memberJourney
     ? memberJourney.moduleProgress.map((item) => ({
@@ -256,7 +264,13 @@ export default async function JoinApplicationDetailPage({
               </CardDescription>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <ApplicationReviewButtons
+              applicationId={detail.application.id}
+              currentStatus={detail.application.status}
+              applicantName={detail.application.fullName}
+            />
+
+            {/* <div className="flex flex-wrap gap-2">
               <form action={reviewApplicationAction}>
                 <HiddenInput
                   name="application_id"
@@ -294,7 +308,7 @@ export default async function JoinApplicationDetailPage({
                   Reject
                 </Button>
               </form>
-            </div>
+            </div> */}
           </div>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-4">
@@ -322,6 +336,63 @@ export default async function JoinApplicationDetailPage({
           />
         </CardContent>
       </Card>
+      {member && access ? (
+        <Card className="border-white/10 bg-white/[0.03] text-white">
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <CardTitle className="text-lg">Account access</CardTitle>
+              <CardDescription className="mt-1 text-slate-300">
+                {LOGIN_STATUS_HINTS[access.loginStatus]}
+              </CardDescription>
+            </div>
+            <LoginStatusBadge status={access.loginStatus} />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <DetailItem
+                label="Email verified"
+                value={access.emailVerified ? "Yes" : "No"}
+              />
+              <DetailItem
+                label="Password"
+                value={access.hasPassword ? "Set" : "Not set"}
+              />
+              <DetailItem
+                label="Approved"
+                value={
+                  access.isApproved
+                    ? member.verifiedAt
+                      ? `Yes (${formatDate(member.verifiedAt)})`
+                      : "Yes"
+                    : "Not yet"
+                }
+              />
+              <DetailItem
+                label="Last link sent"
+                value={
+                  access.lastLinkSentAt
+                    ? formatDate(access.lastLinkSentAt)
+                    : "Never"
+                }
+              />
+            </div>
+            {access.isDeleted ? (
+              <p className="rounded-lg border border-rose-400/20 bg-rose-500/10 p-3 text-sm text-rose-200">
+                This account is deactivated. Reactivate it before sending a
+                link.
+              </p>
+            ) : (
+              <SendPasswordLinkDialog
+                memberId={member.id}
+                fullName={member.fullName}
+                email={member.email}
+                isApproved={access.isApproved}
+                hasPassword={access.hasPassword}
+              />
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="border-white/10 bg-white/[0.03] text-white">
         <CardHeader>
@@ -583,7 +654,8 @@ export default async function JoinApplicationDetailPage({
                 >
                   Jump to member journey
                 </Link>
-                {detail.member.role === "youth" ? (
+                {detail.member.role === "youth" ||
+                detail.member.role === "community" ? (
                   <form action={syncDeliveriesAction}>
                     <HiddenInput
                       name="program_member_id"
@@ -608,7 +680,7 @@ export default async function JoinApplicationDetailPage({
                   resendAction={resendDeliveryAction}
                   disabled={!moduleDeliveries.length}
                 />
-                {!isCommunity ? (
+                {/* {!isCommunity ? (
                   <>
                     <form action={verifyMemberAction}>
                       <HiddenInput
@@ -626,9 +698,10 @@ export default async function JoinApplicationDetailPage({
                   </>
                 ) : (
                   <></>
-                )}
+                )} */}
 
-                {detail.member.role === "youth" ? (
+                {detail.member.role === "youth" ||
+                detail.member.role === "community" ? (
                   <MentorAssignmentDialog
                     memberId={detail.member.id}
                     applicantName={detail.member.fullName}
@@ -653,7 +726,9 @@ export default async function JoinApplicationDetailPage({
         </CardContent>
       </Card>
 
-      {memberJourney && member && !isCommunity ? (
+
+      {memberJourney && member && (!isCommunity || memberJourney.moduleProgress.length > 0) ? (
+      // {memberJourney && member && !isCommunity ? (
         <Card
           id="member-journey"
           className="border-white/10 bg-white/[0.03] text-white"
@@ -965,7 +1040,7 @@ export default async function JoinApplicationDetailPage({
         </Card>
       ) : null}
 
-      {isCommunity && member ? (
+      {/* {isCommunity && member ? (
         <Card className="border-white/10 bg-white/[0.03] text-white">
           <CardHeader>
             <CardTitle className="text-lg">Community access</CardTitle>
@@ -992,7 +1067,7 @@ export default async function JoinApplicationDetailPage({
             />
           </CardContent>
         </Card>
-      ) : null}
+      ) : null} */}
 
       {memberJourney && member && member.role === "mentor" ? (
         <Card className="border-white/10 bg-white/[0.03] text-white">

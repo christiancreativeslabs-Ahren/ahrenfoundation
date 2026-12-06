@@ -70,7 +70,9 @@ export function MemberRegistrationDialog({
           <HiddenInput name="role" value={role} />
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
             <label className="space-y-2">
-              <span className="text-sm font-medium text-slate-200">Full name</span>
+              <span className="text-sm font-medium text-slate-200">
+                Full name
+              </span>
               <TextInput
                 name="full_name"
                 required
@@ -92,7 +94,9 @@ export function MemberRegistrationDialog({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="space-y-2">
-                <span className="text-sm font-medium text-slate-200">Phone</span>
+                <span className="text-sm font-medium text-slate-200">
+                  Phone
+                </span>
                 <TextInput
                   name="phone_number"
                   placeholder="Phone number"
@@ -100,7 +104,9 @@ export function MemberRegistrationDialog({
                 />
               </label>
               <label className="space-y-2">
-                <span className="text-sm font-medium text-slate-200">Location</span>
+                <span className="text-sm font-medium text-slate-200">
+                  Location
+                </span>
                 <TextInput
                   name="location"
                   placeholder="City, country"
@@ -110,7 +116,9 @@ export function MemberRegistrationDialog({
             </div>
 
             <label className="space-y-2">
-              <span className="text-sm font-medium text-slate-200">Admin notes</span>
+              <span className="text-sm font-medium text-slate-200">
+                Admin notes
+              </span>
               <Textarea
                 name="notes"
                 placeholder="Optional registration notes"
@@ -118,18 +126,27 @@ export function MemberRegistrationDialog({
               />
             </label>
 
-            <Checkbox
+            {/* <Checkbox
               name="send_login"
               value="true"
               label="Send login link"
               description="Send a secure one-time login link after creating the account."
               containerClassName="items-start"
-            />
+            /> */}
+
+            <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+              They'll receive an email with a secure link (valid 7 days) to set
+              their password. After saving it they're signed in automatically.
+            </p>
           </div>
 
           <DialogFooter className="border-t border-white/10 bg-[#07102c] px-6 py-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className={state.ok ? "text-sm text-[#00ff9d]" : "text-sm text-slate-300"}>
+              <p
+                className={
+                  state.ok ? "text-sm text-[#00ff9d]" : "text-sm text-slate-300"
+                }
+              >
                 {state.message || `Ready to create a verified ${noun}.`}
               </p>
               <div className="flex flex-wrap gap-3">

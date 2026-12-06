@@ -2,17 +2,26 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Loader2, Lock } from "lucide-react";
 import { authClient } from "@/lib/auth/auth-client";
-import { markEmailVerifiedAfterPasswordReset } from "@/actions/mark-email-verified-after-reset";
 
 const inputCls =
   "w-full rounded-xl border border-[rgba(0,201,255,0.12)] bg-[rgba(255,255,255,0.04)] px-4 py-3 pr-11 text-sm text-white outline-none placeholder:text-[#8892b0] focus:border-[#00c9ff]";
 
-export default function ResetPasswordForm({ token }: { token: string }) {
-  const router = useRouter();
+type Props = {
+  token: string;
+  email: string;
+  mode: "setup" | "reset";
+  expired: boolean;
+};
+
+export default function ResetPasswordForm({
+  token,
+  email,
+  mode,
+  expired,
+}: Props) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,19 +29,21 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [signInNote, setSignInNote] = useState("");
 
   if (!token) {
     return (
       <div className="space-y-4 text-center">
         <p className="text-sm text-[#ffb4c0]">
-          This link is invalid or missing a token. Request a new activation
-          link.
+          {expired
+            ? "This link has expired or has already been used."
+            : "This link is invalid or missing a token."}
         </p>
         <Link
           href="/hub/activate"
           className="grad-text text-sm font-bold hover:underline"
         >
-          Activate account
+          Request a new link
         </Link>
       </div>
     );
@@ -43,7 +54,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       <div className="space-y-4 text-center">
         <p className="text-base font-semibold text-white">Password saved</p>
         <p className="text-sm text-[#8892b0]">
-          You can log in with your email and new password.
+          {signInNote || "You can now log in with your email and new password."}
         </p>
         <Link
           href="/hub/login"
@@ -74,38 +85,23 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         newPassword: password,
         token,
       });
-
       if (result.error) {
         setError(
           result.error.message ||
-            "Could not set password. The link may have expired.",
+            "Could not save your password. The link may have expired.",
         );
         return;
       }
 
-      // Best-effort: unlock youth/community login gate
-      try {
-        // If your reset response includes user email, pass it.
-        // Otherwise skip; user can verify via verification email if needed.
-        const email =
-          typeof result.data === "object" &&
-          result.data &&
-          "user" in result.data &&
-          result.data.user &&
-          typeof (result.data as { user?: { email?: string } }).user?.email ===
-            "string"
-            ? (result.data as { user: { email: string } }).user.email
-            : null;
-
-        if (email) {
-          await markEmailVerifiedAfterPasswordReset(email);
-        }
-      } catch {
-        // non-fatal
+      // Server marked the email verified in onPasswordReset → sign straight in.
+      const signIn = await authClient.signIn.email({ email, password });
+      if (!signIn.error) {
+        window.location.assign("/dashboard");
+        return;
       }
 
+      setSignInNote(signIn.error.message ?? "");
       setDone(true);
-      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -115,10 +111,19 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
+      <input
+        type="email"
+        name="email"
+        value={email}
+        autoComplete="username"
+        readOnly
+        hidden
+      />
+
       <div>
         <label className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-[#e8eeff]">
           <Lock size={14} className="text-[#00c9ff]" />
-          New password
+          {mode === "reset" ? "New password" : "Password"}
         </label>
         <div className="relative">
           <input
@@ -175,7 +180,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           <p className="mt-2 text-xs">
             Need a new link?{" "}
             <Link href="/hub/activate" className="underline">
-              Activate account
+              Request one
             </Link>
           </p>
         </div>
@@ -189,7 +194,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         className="grad-bg inline-flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold text-[#080d2e] disabled:opacity-70"
       >
         {loading ? <Loader2 size={16} className="animate-spin" /> : null}
-        {loading ? "Saving…" : "Save password"}
+        {loading ? "Saving…" : "Save password & sign in"}
       </motion.button>
     </form>
   );

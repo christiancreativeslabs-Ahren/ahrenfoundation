@@ -3,7 +3,27 @@
 import { and, eq, inArray, or } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { auth, takeCapturedMagicLink } from "@/lib/auth/auth";
+import { auth } from "@/lib/auth/auth";
+
+import {
+  ensureAuthUserForMember,
+  // sendAccessGrantedEmail,
+  sendPasswordSetupLink,
+} from "@/lib/auth/account-setup";
+
+import {
+  approveProgramMember,
+  describeApproval,
+} from "@/lib/admin/member-approval";
+import { isApprovedMemberStatus } from "@/lib/admin/login-status";
+import { isDeletedMember } from "@/lib/auth/access";
+
+import {
+  findMemberByEmail,
+  isAdminEmail,
+  normalizeEmail,
+} from "@/lib/auth/access";
+
 import { db } from "@/db";
 import {
   accounts,
@@ -40,7 +60,7 @@ import {
   applicationRejectedEmail,
   certificateIssuedEmail,
   sendEmail,
-  verifiedAccessEmail,
+  // verifiedAccessEmail,
 } from "@/lib/email";
 import {
   cancelModuleDelivery,
@@ -69,9 +89,13 @@ async function requireAdmin() {
     throw new Error("You must be signed in.");
   }
 
-  if (!getAdminEmails().includes(session.user.email)) {
+  if (!isAdminEmail(session.user.email)) {
     throw new Error("You do not have admin access.");
   }
+
+  // if (!getAdminEmails().includes(session.user.email)) {
+  //   throw new Error("You do not have admin access.");
+  // }
 
   return session.user;
 }
@@ -97,193 +121,380 @@ function splitName(fullName: string) {
   };
 }
 
-async function ensureProgramMemberLoginAccess(memberId: string) {
-  const [member] = await db
-    .select()
-    .from(programMembers)
-    .where(eq(programMembers.id, memberId))
-    .limit(1);
+// async function ensureProgramMemberLoginAccess(memberId: string) {
+//   const [member] = await db
+//     .select()
+//     .from(programMembers)
+//     .where(eq(programMembers.id, memberId))
+//     .limit(1);
 
-  if (!member) {
-    throw new Error("Program member was not found.");
-  }
+//   if (!member) {
+//     throw new Error("Program member was not found.");
+//   }
 
-  // if (member.role !== "mentor" && member.role !== "youth") {
-  //   throw new Error("Only mentors and mentees can receive login links.");
-  // }
+//   // if (member.role !== "mentor" && member.role !== "youth") {
+//   //   throw new Error("Only mentors and mentees can receive login links.");
+//   // }
 
-  if (
-    member.role !== "mentor" &&
-    member.role !== "youth" &&
-    member.role !== "community"
-  ) {
-    throw new Error(
-      "Only mentors, mentees, and community members can receive access.",
-    );
-  }
+//   if (
+//     member.role !== "mentor" &&
+//     member.role !== "youth" &&
+//     member.role !== "community"
+//   ) {
+//     throw new Error(
+//       "Only mentors, mentees, and community members can receive access.",
+//     );
+//   }
 
-  const { firstName, lastName } = splitName(member.fullName);
-  const now = new Date();
-  const [user] = await db
-    .insert(users)
-    .values({
-      email: member.email,
-      name: member.fullName,
-      firstName,
-      lastName,
-      emailVerified: true,
-    })
-    .onConflictDoUpdate({
-      target: users.email,
-      set: {
-        name: member.fullName,
-        firstName,
-        lastName,
-        emailVerified: true,
-        updatedAt: now,
-      },
-    })
-    .returning({ id: users.id });
+//   const { firstName, lastName } = splitName(member.fullName);
+//   const now = new Date();
+//   const [user] = await db
+//     .insert(users)
+//     .values({
+//       email: member.email,
+//       name: member.fullName,
+//       firstName,
+//       lastName,
+//       emailVerified: true,
+//     })
+//     .onConflictDoUpdate({
+//       target: users.email,
+//       set: {
+//         name: member.fullName,
+//         firstName,
+//         lastName,
+//         emailVerified: true,
+//         updatedAt: now,
+//       },
+//     })
+//     .returning({ id: users.id });
 
-  await db
-    .update(programMembers)
-    .set({
-      userId: user.id,
-      status: member.role === "mentor" ? "verified_mentor" : "verified_member",
-      currentStep: "dashboard_access",
-      verifiedAt: member.verifiedAt ?? now,
-      loginCredentialsSentAt: now,
-      updatedAt: now,
-    })
-    .where(eq(programMembers.id, member.id));
+//   await db
+//     .update(programMembers)
+//     .set({
+//       userId: user.id,
+//       status: member.role === "mentor" ? "verified_mentor" : "verified_member",
+//       currentStep: "dashboard_access",
+//       verifiedAt: member.verifiedAt ?? now,
+//       loginCredentialsSentAt: now,
+//       updatedAt: now,
+//     })
+//     .where(eq(programMembers.id, member.id));
 
-  if (member.role === "youth" || member.role === "community") {
-    await enrollMemberInWorkbookProgram(member.id, now);
-    await syncMemberWorkbookDeliveries(member.id);
-  }
+//   if (member.role === "youth" || member.role === "community") {
+//     await enrollMemberInWorkbookProgram(member.id, now);
+//     await syncMemberWorkbookDeliveries(member.id);
+//   }
 
-  await syncJoinApplicationProjection(member.joinApplicationId);
+//   await syncJoinApplicationProjection(member.joinApplicationId);
 
-  await auth.api.signInMagicLink({
-    body: {
-      email: member.email,
-      name: member.fullName,
-      callbackURL:
-        member.role === "mentor" ? "/mentor/dashboard" : "/dashboard",
-      errorCallbackURL:
-        member.role === "mentor" ? "/mentor/login" : "/hub/login",
-    },
-    headers: await headers(),
-  });
+//   await auth.api.signInMagicLink({
+//     body: {
+//       email: member.email,
+//       name: member.fullName,
+//       callbackURL:
+//         member.role === "mentor" ? "/mentor/dashboard" : "/dashboard",
+//       errorCallbackURL:
+//         member.role === "mentor" ? "/mentor/login" : "/hub/login",
+//     },
+//     headers: await headers(),
+//   });
 
-  return member;
-}
+//   return member;
+// }
 
-async function ensureProgramMemberQuickLoginAccess(memberId: string) {
-  const [member] = await db
-    .select()
-    .from(programMembers)
-    .where(eq(programMembers.id, memberId))
-    .limit(1);
+// async function ensureProgramMemberLoginAccess(
+//   memberId: string,
+//   reason: "admin_invite" | "approval" | "reactivation" = "admin_invite",
+// ) {
+//   const [member] = await db
+//     .select()
+//     .from(programMembers)
+//     .where(eq(programMembers.id, memberId))
+//     .limit(1);
 
-  if (!member) {
-    throw new Error("Program member was not found.");
-  }
+//   if (!member) throw new Error("Program member was not found.");
 
-  // if (member.role !== "mentor" && member.role !== "youth") {
-  //   throw new Error("Only mentors and mentees can receive login links.");
-  // }
+//   if (
+//     member.role !== "mentor" &&
+//     member.role !== "youth" &&
+//     member.role !== "community"
+//   ) {
+//     throw new Error(
+//       "Only mentors, mentees, and community members can receive access.",
+//     );
+//   }
 
-  if (
-    member.role !== "mentor" &&
-    member.role !== "youth" &&
-    member.role !== "community"
-  ) {
-    throw new Error(
-      "Only mentors, mentees, and community members can receive access.",
-    );
-  }
+//   const now = new Date();
+//   const userId = await ensureAuthUserForMember(member);
 
-  const { firstName, lastName } = splitName(member.fullName);
-  const now = new Date();
-  const [user] = await db
-    .insert(users)
-    .values({
-      email: member.email,
-      name: member.fullName,
-      firstName,
-      lastName,
-      emailVerified: true,
-    })
-    .onConflictDoUpdate({
-      target: users.email,
-      set: {
-        name: member.fullName,
-        firstName,
-        lastName,
-        emailVerified: true,
-        updatedAt: now,
-      },
-    })
-    .returning({ id: users.id });
+//   // Admin-granted access counts as verified (same as before).
+//   await db
+//     .update(users)
+//     .set({ emailVerified: true, updatedAt: now })
+//     .where(eq(users.id, userId));
 
-  await db
-    .update(programMembers)
-    .set({
-      userId: user.id,
-      status: member.role === "mentor" ? "verified_mentor" : "verified_member",
-      currentStep: "dashboard_access",
-      verifiedAt: member.verifiedAt ?? now,
-      loginCredentialsSentAt: now,
-      updatedAt: now,
-    })
-    .where(eq(programMembers.id, member.id));
+//   await db
+//     .update(programMembers)
+//     .set({
+//       userId,
+//       status: member.role === "mentor" ? "verified_mentor" : "verified_member",
+//       currentStep: "dashboard_access",
+//       verifiedAt: member.verifiedAt ?? now,
+//       updatedAt: now,
+//     })
+//     .where(eq(programMembers.id, member.id));
 
-  if (member.role === "youth") {
-    await enrollMemberInWorkbookProgram(member.id, now);
-    await syncMemberWorkbookDeliveries(member.id);
-  }
+//   if (member.role === "youth" || member.role === "community") {
+//     await enrollMemberInWorkbookProgram(member.id, now);
+//     await syncMemberWorkbookDeliveries(member.id);
+//   }
 
-  await syncJoinApplicationProjection(member.joinApplicationId);
+//   await syncJoinApplicationProjection(member.joinApplicationId);
 
-  // Generate the magic link WITHOUT sending email
-  const captureId = crypto.randomUUID();
+//   const notice = await sendAccessGrantedEmail(
+//     member.id,
+//     member.role === "mentor" && reason === "admin_invite"
+//       ? "mentor_invite"
+//       : reason,
+//   );
 
-  await auth.api.signInMagicLink({
-    body: {
-      email: member.email,
-      name: member.fullName,
-      callbackURL:
-        member.role === "mentor" ? "/mentor/dashboard" : "/dashboard",
-      errorCallbackURL:
-        member.role === "mentor" ? "/mentor/login" : "/hub/login",
-      metadata: { captureId },
-    },
-    headers: await headers(),
-  });
+//   return { ...member, notice };
+// }
 
-  const magicLinkUrl = takeCapturedMagicLink(captureId);
+// function accessNoticeMessage(notice: {
+//   kind: "setup_link" | "access_email";
+//   email: string;
+// }) {
+//   return notice.kind === "setup_link"
+//     ? `Set-password link sent to ${notice.email}.`
+//     : `Access email sent to ${notice.email} (they already have a password).`;
+// }
 
-  if (!magicLinkUrl) {
-    throw new Error("Failed to generate login link.");
-  }
+// async function ensureProgramMemberQuickLoginAccess(memberId: string) {
+//   const [member] = await db
+//     .select()
+//     .from(programMembers)
+//     .where(eq(programMembers.id, memberId))
+//     .limit(1);
 
-  return { member, magicLinkUrl };
+//   if (!member) {
+//     throw new Error("Program member was not found.");
+//   }
 
-  // await auth.api.signInMagicLink({
-  //   body: {
-  //     email: member.email,
-  //     name: member.fullName,
-  //     callbackURL:
-  //       member.role === "mentor" ? "/mentor/dashboard" : "/dashboard",
-  //     errorCallbackURL:
-  //       member.role === "mentor" ? "/mentor/login" : "/hub/login",
-  //   },
-  //   headers: await headers(),
-  // });
+//   // if (member.role !== "mentor" && member.role !== "youth") {
+//   //   throw new Error("Only mentors and mentees can receive login links.");
+//   // }
 
-  // return member;
-}
+//   if (
+//     member.role !== "mentor" &&
+//     member.role !== "youth" &&
+//     member.role !== "community"
+//   ) {
+//     throw new Error(
+//       "Only mentors, mentees, and community members can receive access.",
+//     );
+//   }
+
+//   const { firstName, lastName } = splitName(member.fullName);
+//   const now = new Date();
+//   const [user] = await db
+//     .insert(users)
+//     .values({
+//       email: member.email,
+//       name: member.fullName,
+//       firstName,
+//       lastName,
+//       emailVerified: true,
+//     })
+//     .onConflictDoUpdate({
+//       target: users.email,
+//       set: {
+//         name: member.fullName,
+//         firstName,
+//         lastName,
+//         emailVerified: true,
+//         updatedAt: now,
+//       },
+//     })
+//     .returning({ id: users.id });
+
+//   await db
+//     .update(programMembers)
+//     .set({
+//       userId: user.id,
+//       status: member.role === "mentor" ? "verified_mentor" : "verified_member",
+//       currentStep: "dashboard_access",
+//       verifiedAt: member.verifiedAt ?? now,
+//       loginCredentialsSentAt: now,
+//       updatedAt: now,
+//     })
+//     .where(eq(programMembers.id, member.id));
+
+//   if (member.role === "youth") {
+//     await enrollMemberInWorkbookProgram(member.id, now);
+//     await syncMemberWorkbookDeliveries(member.id);
+//   }
+
+//   await syncJoinApplicationProjection(member.joinApplicationId);
+
+//   // Generate the magic link WITHOUT sending email
+//   const captureId = crypto.randomUUID();
+
+//   await auth.api.signInMagicLink({
+//     body: {
+//       email: member.email,
+//       name: member.fullName,
+//       callbackURL:
+//         member.role === "mentor" ? "/mentor/dashboard" : "/dashboard",
+//       errorCallbackURL:
+//         member.role === "mentor" ? "/mentor/login" : "/hub/login",
+//       metadata: { captureId },
+//     },
+//     headers: await headers(),
+//   });
+
+//   const magicLinkUrl = takeCapturedMagicLink(captureId);
+
+//   if (!magicLinkUrl) {
+//     throw new Error("Failed to generate login link.");
+//   }
+
+//   return { member, magicLinkUrl };
+
+//   // await auth.api.signInMagicLink({
+//   //   body: {
+//   //     email: member.email,
+//   //     name: member.fullName,
+//   //     callbackURL:
+//   //       member.role === "mentor" ? "/mentor/dashboard" : "/dashboard",
+//   //     errorCallbackURL:
+//   //       member.role === "mentor" ? "/mentor/login" : "/hub/login",
+//   //   },
+//   //   headers: await headers(),
+//   // });
+
+//   // return member;
+// }
+
+// export async function registerProgramMemberAction(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     const admin = await requireAdmin();
+//     const role = value(formData, "role");
+//     const fullName = value(formData, "full_name");
+//     const email = value(formData, "email").toLowerCase();
+//     const phoneNumber = value(formData, "phone_number");
+//     const location = value(formData, "location");
+//     const notes = value(formData, "notes");
+//     const sendLogin = String(formData.get("send_login") ?? "") === "true";
+
+//     if (role !== "mentor" && role !== "youth") {
+//       return { ok: false, message: "Choose mentor or mentee." };
+//     }
+//     if (!fullName || !email) {
+//       return { ok: false, message: "Name and email are required." };
+//     }
+
+//     const { firstName, lastName } = splitName(fullName);
+//     const now = new Date();
+//     const memberStatus =
+//       role === "mentor" ? "verified_mentor" : "verified_member";
+//     const payload = {
+//       source: "admin_direct_registration",
+//       notes,
+//       createdByAdminEmail: admin.email,
+//     };
+
+//     const [application] = await db
+//       .insert(joinApplications)
+//       .values({
+//         applicationType: role,
+//         fullName,
+//         email,
+//         phoneNumber,
+//         location,
+//         status: "approved",
+//         consent: true,
+//         payload,
+//       })
+//       .returning();
+
+//     const [user] = await db
+//       .insert(users)
+//       .values({
+//         email,
+//         name: fullName,
+//         firstName,
+//         lastName,
+//         emailVerified: true,
+//       })
+//       .onConflictDoUpdate({
+//         target: users.email,
+//         set: {
+//           name: fullName,
+//           firstName,
+//           lastName,
+//           emailVerified: true,
+//           updatedAt: now,
+//         },
+//       })
+//       .returning({ id: users.id });
+
+//     const [member] = await db
+//       .insert(programMembers)
+//       .values({
+//         joinApplicationId: application.id,
+//         userId: user.id,
+//         role,
+//         fullName,
+//         email,
+//         status: memberStatus,
+//         currentStep: "dashboard_access",
+//         verifiedAt: now,
+//         loginCredentialsSentAt: sendLogin ? now : null,
+//         payload,
+//       })
+//       .returning({ id: programMembers.id });
+
+//     await syncJoinApplicationProjection(application.id);
+
+//     if (role === "youth") {
+//       await enrollMemberInWorkbookProgram(member.id, now);
+//       await syncMemberWorkbookDeliveries(member.id);
+//     }
+
+//     if (sendLogin) {
+//       await auth.api.signInMagicLink({
+//         body: {
+//           email,
+//           name: fullName,
+//           callbackURL: role === "mentor" ? "/mentor/dashboard" : "/dashboard",
+//           errorCallbackURL: role === "mentor" ? "/mentor/login" : "/hub/login",
+//         },
+//         headers: await headers(),
+//       });
+//     }
+
+//     revalidatePath("/admin/mentors");
+//     revalidatePath("/admin/mentees");
+//     revalidatePath("/admin/join-applications");
+//     revalidatePath(`/admin/join-applications/${application.id}`);
+
+//     return {
+//       ok: true,
+//       message: `${role === "mentor" ? "Mentor" : "Mentee"} registered.`,
+//     };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message:
+//         error instanceof Error ? error.message : "Member registration failed.",
+//     };
+//   }
+// }
 
 export async function registerProgramMemberAction(
   _previousState: ActionResult,
@@ -293,11 +504,10 @@ export async function registerProgramMemberAction(
     const admin = await requireAdmin();
     const role = value(formData, "role");
     const fullName = value(formData, "full_name");
-    const email = value(formData, "email").toLowerCase();
+    const email = normalizeEmail(value(formData, "email"));
     const phoneNumber = value(formData, "phone_number");
     const location = value(formData, "location");
     const notes = value(formData, "notes");
-    const sendLogin = String(formData.get("send_login") ?? "") === "true";
 
     if (role !== "mentor" && role !== "youth") {
       return { ok: false, message: "Choose mentor or mentee." };
@@ -305,11 +515,15 @@ export async function registerProgramMemberAction(
     if (!fullName || !email) {
       return { ok: false, message: "Name and email are required." };
     }
+    if (await findMemberByEmail(email)) {
+      return {
+        ok: false,
+        message:
+          "A member with this email already exists. Open their profile to send a set-password link.",
+      };
+    }
 
-    const { firstName, lastName } = splitName(fullName);
     const now = new Date();
-    const memberStatus =
-      role === "mentor" ? "verified_mentor" : "verified_member";
     const payload = {
       source: "admin_direct_registration",
       notes,
@@ -330,42 +544,25 @@ export async function registerProgramMemberAction(
       })
       .returning();
 
-    const [user] = await db
-      .insert(users)
-      .values({
-        email,
-        name: fullName,
-        firstName,
-        lastName,
-        emailVerified: true,
-      })
-      .onConflictDoUpdate({
-        target: users.email,
-        set: {
-          name: fullName,
-          firstName,
-          lastName,
-          emailVerified: true,
-          updatedAt: now,
-        },
-      })
-      .returning({ id: users.id });
-
     const [member] = await db
       .insert(programMembers)
       .values({
         joinApplicationId: application.id,
-        userId: user.id,
         role,
         fullName,
         email,
-        status: memberStatus,
+        status: role === "mentor" ? "verified_mentor" : "verified_member",
         currentStep: "dashboard_access",
         verifiedAt: now,
-        loginCredentialsSentAt: sendLogin ? now : null,
         payload,
       })
-      .returning({ id: programMembers.id });
+      .returning();
+
+    const userId = await ensureAuthUserForMember(member);
+    await db
+      .update(users)
+      .set({ emailVerified: true, updatedAt: now })
+      .where(eq(users.id, userId));
 
     await syncJoinApplicationProjection(application.id);
 
@@ -374,27 +571,29 @@ export async function registerProgramMemberAction(
       await syncMemberWorkbookDeliveries(member.id);
     }
 
-    if (sendLogin) {
-      await auth.api.signInMagicLink({
-        body: {
-          email,
-          name: fullName,
-          callbackURL: role === "mentor" ? "/mentor/dashboard" : "/dashboard",
-          errorCallbackURL: role === "mentor" ? "/mentor/login" : "/hub/login",
-        },
-        headers: await headers(),
-      });
-    }
-
     revalidatePath("/admin/mentors");
     revalidatePath("/admin/mentees");
     revalidatePath("/admin/join-applications");
     revalidatePath(`/admin/join-applications/${application.id}`);
 
-    return {
-      ok: true,
-      message: `${role === "mentor" ? "Mentor" : "Mentee"} registered.`,
-    };
+    const noun = role === "mentor" ? "Mentor" : "Mentee";
+    try {
+      await sendPasswordSetupLink(
+        member.id,
+        role === "mentor" ? "mentor_invite" : "admin_invite",
+      );
+      return {
+        ok: true,
+        message: `${noun} registered. Set-password email sent to ${email}.`,
+      };
+    } catch (emailError) {
+      return {
+        ok: true,
+        message: `${noun} registered, but the email failed: ${
+          emailError instanceof Error ? emailError.message : "unknown error"
+        }. Use "Send set-password link" on their profile to retry.`,
+      };
+    }
   } catch (error) {
     return {
       ok: false,
@@ -447,6 +646,8 @@ export async function deactivateProgramMemberAction(
           .update(users)
           .set({ emailVerified: false, updatedAt: now })
           .where(eq(users.id, member.userId));
+
+        await tx.delete(sessions).where(eq(sessions.userId, member.userId));
       }
 
       await tx
@@ -486,6 +687,105 @@ export async function deactivateProgramMemberAction(
   }
 }
 
+// export async function reactivateProgramMemberAction(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     await requireAdmin();
+//     const memberId = value(formData, "program_member_id");
+//     if (!memberId) return { ok: false, message: "Program member is required." };
+
+//     const member = await ensureProgramMemberLoginAccess(memberId);
+//     const payload =
+//       member.payload && typeof member.payload === "object"
+//         ? member.payload
+//         : {};
+
+//     await db
+//       .update(programMembers)
+//       .set({
+//         payload: {
+//           ...payload,
+//           isDeleted: false,
+//           reactivatedAt: new Date().toISOString(),
+//         },
+//         updatedAt: new Date(),
+//       })
+//       .where(eq(programMembers.id, member.id));
+
+//     revalidatePath("/admin/mentors");
+//     revalidatePath("/admin/mentees");
+//     revalidatePath(`/admin/mentors/${member.id}`);
+//     revalidatePath(`/admin/mentees/${member.id}`);
+//     revalidatePath("/admin/join-applications");
+
+//     return { ok: true, message: "Account reactivated and login link sent." };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message: error instanceof Error ? error.message : "Reactivate failed.",
+//     };
+//   }
+// }
+
+// export async function reactivateProgramMemberAction(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     await requireAdmin();
+//     const memberId = value(formData, "program_member_id");
+//     if (!memberId) return { ok: false, message: "Program member is required." };
+
+//     const [existing] = await db
+//       .select()
+//       .from(programMembers)
+//       .where(eq(programMembers.id, memberId))
+//       .limit(1);
+//     if (!existing)
+//       return { ok: false, message: "Program member was not found." };
+
+//     const payload =
+//       existing.payload && typeof existing.payload === "object"
+//         ? existing.payload
+//         : {};
+
+//     await db
+//       .update(programMembers)
+//       .set({
+//         payload: {
+//           ...payload,
+//           isDeleted: false,
+//           reactivatedAt: new Date().toISOString(),
+//         },
+//         updatedAt: new Date(),
+//       })
+//       .where(eq(programMembers.id, existing.id));
+
+//     const member = await ensureProgramMemberLoginAccess(
+//       memberId,
+//       "reactivation",
+//     );
+
+//     revalidatePath("/admin/mentors");
+//     revalidatePath("/admin/mentees");
+//     revalidatePath(`/admin/mentors/${member.id}`);
+//     revalidatePath(`/admin/mentees/${member.id}`);
+//     revalidatePath("/admin/join-applications");
+
+//     return {
+//       ok: true,
+//       message: `Account reactivated. ${accessNoticeMessage(member.notice)}`,
+//     };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message: error instanceof Error ? error.message : "Reactivate failed.",
+//     };
+//   }
+// }
+
 export async function reactivateProgramMemberAction(
   _previousState: ActionResult,
   formData: FormData,
@@ -495,10 +795,17 @@ export async function reactivateProgramMemberAction(
     const memberId = value(formData, "program_member_id");
     if (!memberId) return { ok: false, message: "Program member is required." };
 
-    const member = await ensureProgramMemberLoginAccess(memberId);
+    const [existing] = await db
+      .select()
+      .from(programMembers)
+      .where(eq(programMembers.id, memberId))
+      .limit(1);
+    if (!existing)
+      return { ok: false, message: "Program member was not found." };
+
     const payload =
-      member.payload && typeof member.payload === "object"
-        ? member.payload
+      existing.payload && typeof existing.payload === "object"
+        ? existing.payload
         : {};
 
     await db
@@ -511,15 +818,20 @@ export async function reactivateProgramMemberAction(
         },
         updatedAt: new Date(),
       })
-      .where(eq(programMembers.id, member.id));
+      .where(eq(programMembers.id, existing.id));
+
+    const result = await approveProgramMember(memberId, "reactivation");
 
     revalidatePath("/admin/mentors");
     revalidatePath("/admin/mentees");
-    revalidatePath(`/admin/mentors/${member.id}`);
-    revalidatePath(`/admin/mentees/${member.id}`);
+    revalidatePath(`/admin/mentors/${memberId}`);
+    revalidatePath(`/admin/mentees/${memberId}`);
     revalidatePath("/admin/join-applications");
 
-    return { ok: true, message: "Account reactivated and login link sent." };
+    return {
+      ok: true,
+      message: describeApproval(result, "Account reactivated."),
+    };
   } catch (error) {
     return {
       ok: false,
@@ -1014,6 +1326,110 @@ async function sendAndLogEmail(
   }
 }
 
+// export async function updateJoinApplicationStatus(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     await requireAdmin();
+
+//     const applicationId = value(formData, "application_id");
+//     const status = value(formData, "status");
+
+//     if (!applicationId || !status) {
+//       return { ok: false, message: "Application and status are required." };
+//     }
+
+//     const [application] = await db
+//       .update(joinApplications)
+//       .set({ status, updatedAt: new Date() })
+//       .where(eq(joinApplications.id, applicationId))
+//       .returning({
+//         id: joinApplications.id,
+//         fullName: joinApplications.fullName,
+//         email: joinApplications.email,
+//         applicationType: joinApplications.applicationType,
+//       });
+
+//     if (!application) {
+//       return { ok: false, message: "Application was not found." };
+//     }
+
+//     const nextStep =
+//       status === "approved"
+//         ? application.applicationType === "mentor"
+//           ? "executive_meeting"
+//           : "program_modules"
+//         : status === "rejected"
+//           ? "exit"
+//           : "application_review";
+
+//     const memberStatus =
+//       application.applicationType === "mentor"
+//         ? "verified_mentor"
+//         : "verified_member";
+
+//     await db
+//       .update(programMembers)
+//       .set({
+//         status: status === "approved" ? memberStatus : status,
+//         currentStep: nextStep,
+//         updatedAt: new Date(),
+//       })
+//       .where(eq(programMembers.joinApplicationId, applicationId));
+
+//     await syncJoinApplicationProjection(applicationId);
+
+//     revalidatePath("/admin/join-applications");
+//     revalidatePath(`/admin/join-applications/${applicationId}`);
+//     revalidatePath("/dashboard");
+
+//     if (status === "rejected") {
+//       await sendAndLogEmail(
+//         applicationRejectedEmail(application.fullName, application.email),
+//       );
+//     }
+
+//     // if (status === "approved") {
+//     //   await sendAndLogEmail(
+//     //     verifiedAccessEmail(application.fullName, application.email),
+//     //     { programMemberId: application.id },
+//     //   );
+//     // }
+
+//     if (status === "approved") {
+//       const [member] = await db
+//         .select({ id: programMembers.id })
+//         .from(programMembers)
+//         .where(eq(programMembers.joinApplicationId, applicationId))
+//         .limit(1);
+
+//       if (member) {
+//         // Has a password → "you're verified" email; no password → set-password link.
+//         await sendAccessGrantedEmail(member.id, "approval");
+//       } else {
+//         await sendAndLogEmail(
+//           verifiedAccessEmail(application.fullName, application.email),
+//         );
+//       }
+//     }
+
+//     return { ok: true, message: "Application status updated." };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message: error instanceof Error ? error.message : "Status update failed.",
+//     };
+//   }
+// }
+
+const REVIEW_STATUSES = new Set([
+  "pending",
+  "reviewing",
+  "approved",
+  "rejected",
+]);
+
 export async function updateJoinApplicationStatus(
   _previousState: ActionResult,
   formData: FormData,
@@ -1024,67 +1440,88 @@ export async function updateJoinApplicationStatus(
     const applicationId = value(formData, "application_id");
     const status = value(formData, "status");
 
-    if (!applicationId || !status) {
-      return { ok: false, message: "Application and status are required." };
+    if (!applicationId || !REVIEW_STATUSES.has(status)) {
+      return {
+        ok: false,
+        message: "Application and a valid status are required.",
+      };
     }
 
     const [application] = await db
-      .update(joinApplications)
-      .set({ status, updatedAt: new Date() })
+      .select()
+      .from(joinApplications)
       .where(eq(joinApplications.id, applicationId))
-      .returning({
-        id: joinApplications.id,
-        fullName: joinApplications.fullName,
-        email: joinApplications.email,
-        applicationType: joinApplications.applicationType,
-      });
-
-    if (!application) {
+      .limit(1);
+    if (!application)
       return { ok: false, message: "Application was not found." };
+
+    const [member] = await db
+      .select()
+      .from(programMembers)
+      .where(eq(programMembers.joinApplicationId, applicationId))
+      .limit(1);
+
+    const revalidate = () => {
+      revalidatePath("/admin/join-applications");
+      revalidatePath(`/admin/join-applications/${applicationId}`);
+      revalidatePath("/dashboard");
+    };
+
+    if (status === "approved" && member) {
+      const result = await approveProgramMember(member.id, "approval");
+      revalidate();
+      return { ok: true, message: describeApproval(result) };
     }
 
-    const nextStep =
-      status === "approved"
-        ? application.applicationType === "mentor"
-          ? "executive_meeting"
-          : "program_modules"
-        : status === "rejected"
-          ? "exit"
-          : "application_review";
-
-    const memberStatus =
-      application.applicationType === "mentor"
-        ? "verified_mentor"
-        : "verified_member";
-
+    const now = new Date();
     await db
-      .update(programMembers)
-      .set({
-        status: status === "approved" ? memberStatus : status,
-        currentStep: nextStep,
-        updatedAt: new Date(),
-      })
-      .where(eq(programMembers.joinApplicationId, applicationId));
+      .update(joinApplications)
+      .set({ status, updatedAt: now })
+      .where(eq(joinApplications.id, applicationId));
+
+    if (member && status !== "approved") {
+      await db
+        .update(programMembers)
+        .set({
+          status,
+          currentStep: status === "rejected" ? "exit" : "application_review",
+          updatedAt: now,
+        })
+        .where(eq(programMembers.id, member.id));
+    }
 
     await syncJoinApplicationProjection(applicationId);
-
-    revalidatePath("/admin/join-applications");
-    revalidatePath(`/admin/join-applications/${applicationId}`);
-    revalidatePath("/dashboard");
+    revalidate();
 
     if (status === "rejected") {
-      await sendAndLogEmail(
-        applicationRejectedEmail(application.fullName, application.email),
-      );
-    }
-    if (status === "approved") {
-      await sendAndLogEmail(
-        verifiedAccessEmail(application.fullName, application.email),
-        { programMemberId: application.id },
-      );
+      try {
+        await sendAndLogEmail(
+          applicationRejectedEmail(application.fullName, application.email),
+          { programMemberId: member?.id },
+        );
+        return {
+          ok: true,
+          message: "Application rejected. The applicant has been emailed.",
+        };
+      } catch (emailError) {
+        return {
+          ok: true,
+          message: `Application rejected, but the email failed: ${
+            emailError instanceof Error ? emailError.message : "unknown error"
+          }`,
+        };
+      }
     }
 
-    return { ok: true, message: "Application status updated." };
+    if (status === "approved") {
+      return {
+        ok: true,
+        message:
+          "Application approved. There's no member record, so no email was sent.",
+      };
+    }
+
+    return { ok: true, message: `Application marked ${status}.` };
   } catch (error) {
     return {
       ok: false,
@@ -1359,6 +1796,37 @@ export async function issueCompletionCertificate(
   }
 }
 
+// export async function grantVerifiedStatus(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     await requireAdmin();
+
+//     const memberId = value(formData, "program_member_id");
+//     if (!memberId) {
+//       return { ok: false, message: "Program member is required." };
+//     }
+
+//     const member = await ensureProgramMemberLoginAccess(memberId);
+
+//     revalidatePath("/admin/join-applications");
+//     revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
+//     revalidatePath(
+//       `/admin/${member.role === "mentor" ? "mentors" : "mentees"}/${member.id}`,
+//     );
+//     revalidatePath(`/admin/program-members/${member.id}`);
+//     revalidatePath("/dashboard");
+//     // return { ok: true, message: "Login link sent." };
+//     return { ok: true, message: accessNoticeMessage(member.notice) };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message: error instanceof Error ? error.message : "Verification failed.",
+//     };
+//   }
+// }
+
 export async function grantVerifiedStatus(
   _previousState: ActionResult,
   formData: FormData,
@@ -1367,11 +1835,10 @@ export async function grantVerifiedStatus(
     await requireAdmin();
 
     const memberId = value(formData, "program_member_id");
-    if (!memberId) {
-      return { ok: false, message: "Program member is required." };
-    }
+    if (!memberId) return { ok: false, message: "Program member is required." };
 
-    const member = await ensureProgramMemberLoginAccess(memberId);
+    const result = await approveProgramMember(memberId, "admin_invite");
+    const member = result.member;
 
     revalidatePath("/admin/join-applications");
     revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
@@ -1380,7 +1847,7 @@ export async function grantVerifiedStatus(
     );
     revalidatePath(`/admin/program-members/${member.id}`);
     revalidatePath("/dashboard");
-    return { ok: true, message: "Login link sent." };
+    return { ok: true, message: describeApproval(result) };
   } catch (error) {
     return {
       ok: false,
@@ -1389,40 +1856,40 @@ export async function grantVerifiedStatus(
   }
 }
 
-export async function sendProgramMemberLoginLinkAction(
-  _previousState: ActionResult,
-  formData: FormData,
-): Promise<ActionResult> {
-  try {
-    await requireAdmin();
+// export async function sendProgramMemberLoginLinkAction(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     await requireAdmin();
 
-    const memberId = value(formData, "program_member_id");
-    if (!memberId) {
-      return { ok: false, message: "Program member is required." };
-    }
+//     const memberId = value(formData, "program_member_id");
+//     if (!memberId) {
+//       return { ok: false, message: "Program member is required." };
+//     }
 
-    const member = await ensureProgramMemberLoginAccess(memberId);
+//     const member = await ensureProgramMemberLoginAccess(memberId);
 
-    revalidatePath("/admin/mentors");
-    revalidatePath("/admin/mentees");
-    revalidatePath(
-      `/admin/${member.role === "mentor" ? "mentors" : "mentees"}/${member.id}`,
-    );
-    revalidatePath(`/admin/program-members/${member.id}`);
-    revalidatePath("/admin/join-applications");
-    revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
+//     revalidatePath("/admin/mentors");
+//     revalidatePath("/admin/mentees");
+//     revalidatePath(
+//       `/admin/${member.role === "mentor" ? "mentors" : "mentees"}/${member.id}`,
+//     );
+//     revalidatePath(`/admin/program-members/${member.id}`);
+//     revalidatePath("/admin/join-applications");
+//     revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
 
-    return { ok: true, message: "Login link sent." };
-  } catch (error) {
-    return {
-      ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Login link could not be sent.",
-    };
-  }
-}
+//     return { ok: true, message: "Login link sent." };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message:
+//         error instanceof Error
+//           ? error.message
+//           : "Login link could not be sent.",
+//     };
+//   }
+// }
 
 // export async function requestProgramMemberLoginLinkAction(
 //   _prev: ActionResult,
@@ -1481,163 +1948,283 @@ export async function sendProgramMemberLoginLinkAction(
 //   }
 // }
 
-export async function requestProgramMemberLoginLinkAction(
-  _prev: ActionResult,
+// export async function sendProgramMemberLoginLinkAction(
+//   _previousState: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     await requireAdmin();
+
+//     const memberId = value(formData, "program_member_id");
+//     if (!memberId) return { ok: false, message: "Program member is required." };
+
+//     const [member] = await db
+//       .select()
+//       .from(programMembers)
+//       .where(eq(programMembers.id, memberId))
+//       .limit(1);
+//     if (!member) return { ok: false, message: "Program member was not found." };
+
+//     const isVerified =
+//       member.status === "verified_member" ||
+//       member.status === "verified_mentor";
+
+//     let message: string;
+//     if (isVerified) {
+//       const result = await sendPasswordSetupLink(
+//         member.id,
+//         member.role === "mentor" ? "mentor_invite" : "admin_invite",
+//       );
+//       message =
+//         result.mode === "reset"
+//           ? `Password reset link sent to ${result.email}.`
+//           : `Set-password link sent to ${result.email}.`;
+//     } else {
+//       const granted = await ensureProgramMemberLoginAccess(member.id);
+//       message = `Access granted. ${accessNoticeMessage(granted.notice)}`;
+//     }
+
+//     revalidatePath("/admin/mentors");
+//     revalidatePath("/admin/mentees");
+//     revalidatePath(
+//       `/admin/${member.role === "mentor" ? "mentors" : "mentees"}/${member.id}`,
+//     );
+//     revalidatePath(`/admin/program-members/${member.id}`);
+//     revalidatePath("/admin/join-applications");
+//     revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
+
+//     return { ok: true, message };
+//   } catch (error) {
+//     return {
+//       ok: false,
+//       message:
+//         error instanceof Error ? error.message : "The email could not be sent.",
+//     };
+//   }
+// }
+
+export async function sendProgramMemberLoginLinkAction(
+  _previousState: ActionResult,
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const email = String(formData.get("email") ?? "")
-      .trim()
-      .toLowerCase();
-    const lastName = String(formData.get("lastName") ?? "").trim();
+    await requireAdmin();
 
-    if (!email || !lastName) {
-      return { ok: false, message: "Email and last name are required." };
-    }
+    const memberId = value(formData, "program_member_id");
+    if (!memberId) return { ok: false, message: "Program member is required." };
 
-    // Case-insensitive member lookup
-    const members = await db
+    const [member] = await db
       .select()
       .from(programMembers)
-      .where(eq(programMembers.email, email))
+      .where(eq(programMembers.id, memberId))
       .limit(1);
+    if (!member) return { ok: false, message: "Program member was not found." };
 
-    let member = members[0] ?? null;
+    if (isDeletedMember(member.payload)) {
+      return {
+        ok: false,
+        message:
+          "This account is deactivated. Reactivate it before sending a link.",
+      };
+    }
 
-    if (!member) {
-      // Fallback: application exists but no program member yet
-      const applications = await db
-        .select()
-        .from(joinApplications)
-        .where(eq(joinApplications.email, email))
-        .limit(1);
+    let message: string;
 
-      const application = applications[0];
-
-      console.error("=== requestProgramMemberLoginLinkAction ===", {
-        email,
-        lastName,
-        applications,
-        members,
-        member,
-      });
-
-      if (!application) {
-        return { ok: false, message: "Invalid credentials down." };
-      }
-
-      const { lastName: expectedLastName } = splitName(application.fullName);
-      if (
-        !expectedLastName ||
-        expectedLastName.toLowerCase() !== lastName.toLowerCase()
-      ) {
-        return { ok: false, message: "Invalid credentials up." };
-      }
-
-      // Create missing user + program member
-      const { firstName, lastName: parsedLastName } = splitName(
-        application.fullName,
+    if (isApprovedMemberStatus(member.status)) {
+      // Already approved: just send the link.
+      const sent = await sendPasswordSetupLink(
+        member.id,
+        member.role === "mentor" ? "mentor_invite" : "admin_invite",
       );
-      const now = new Date();
-      const normalizedEmail = application.email.toLowerCase();
-
-      const [user] = await db
-        .insert(users)
-        .values({
-          email: normalizedEmail,
-          name: application.fullName,
-          firstName,
-          lastName: parsedLastName,
-          emailVerified: true,
-        })
-        .onConflictDoUpdate({
-          target: users.email,
-          set: {
-            name: application.fullName,
-            firstName,
-            lastName: parsedLastName,
-            emailVerified: true,
-            updatedAt: now,
-          },
-        })
-        .returning({ id: users.id });
-
-      const inserted = await db
-        .insert(programMembers)
-        .values({
-          joinApplicationId: application.id,
-          userId: user.id,
-          role: application.applicationType,
-          fullName: application.fullName,
-          email: normalizedEmail,
-          status:
-            application.applicationType === "mentor"
-              ? "verified_mentor"
-              : "verified_member",
-          currentStep: "dashboard_access",
-          verifiedAt: now,
-          loginCredentialsSentAt: now,
-          payload: (application.payload as Record<string, unknown>) ?? {},
-        })
-        .onConflictDoNothing()
-        .returning();
-
-      member = inserted[0] ?? null;
-
-      if (!member) {
-        // Race: someone else created it — re-fetch
-        const [existing] = await db
-          .select()
-          .from(programMembers)
-          .where(eq(programMembers.joinApplicationId, application.id))
-          .limit(1);
-        member = existing ?? null;
+      message =
+        sent.mode === "reset"
+          ? `Password reset link sent to ${sent.email}.`
+          : `Set-password link sent to ${sent.email}.`;
+    } else {
+      // Not approved yet: sending the link approves them too.
+      const result = await approveProgramMember(member.id, "admin_invite");
+      if (result.emailError) {
+        return { ok: false, message: describeApproval(result) };
       }
-
-      if (!member) {
-        return { ok: false, message: "Could not prepare your account." };
-      }
-
-      if (member.role === "youth") {
-        await enrollMemberInWorkbookProgram(member.id, now);
-        await syncMemberWorkbookDeliveries(member.id);
-      }
-
-      await syncJoinApplicationProjection(application.id);
+      message = describeApproval(result);
     }
 
-    console.error("=== requestProgramMemberLoginLinkAction ===", {
-      email,
-      lastName,
-      members,
-      member,
-    });
-    // Last-name check for existing member path
-    const { lastName: expectedLastName } = splitName(member.fullName);
-    if (
-      !expectedLastName ||
-      expectedLastName.toLowerCase() !== lastName.toLowerCase()
-    ) {
-      return { ok: false, message: "Invalid credentials." };
-    }
-
-    const { magicLinkUrl } = await ensureProgramMemberQuickLoginAccess(
-      member.id,
+    revalidatePath("/admin/mentors");
+    revalidatePath("/admin/mentees");
+    revalidatePath(
+      `/admin/${member.role === "mentor" ? "mentors" : "mentees"}/${member.id}`,
     );
+    revalidatePath(`/admin/program-members/${member.id}`);
+    revalidatePath("/admin/join-applications");
+    revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
 
-    return {
-      ok: true,
-      message: "Redirecting…",
-      url: magicLinkUrl,
-    };
+    return { ok: true, message };
   } catch (error) {
-    console.error("requestProgramMemberLoginLinkAction error:", error);
     return {
       ok: false,
-      message: "Could not sign you in. Please try again.",
+      message:
+        error instanceof Error ? error.message : "The email could not be sent.",
     };
   }
 }
+
+// export async function requestProgramMemberLoginLinkAction(
+//   _prev: ActionResult,
+//   formData: FormData,
+// ): Promise<ActionResult> {
+//   try {
+//     const email = String(formData.get("email") ?? "")
+//       .trim()
+//       .toLowerCase();
+//     const lastName = String(formData.get("lastName") ?? "").trim();
+
+//     if (!email || !lastName) {
+//       return { ok: false, message: "Email and last name are required." };
+//     }
+
+//     // Case-insensitive member lookup
+//     const members = await db
+//       .select()
+//       .from(programMembers)
+//       .where(eq(programMembers.email, email))
+//       .limit(1);
+
+//     let member = members[0] ?? null;
+
+//     if (!member) {
+//       // Fallback: application exists but no program member yet
+//       const applications = await db
+//         .select()
+//         .from(joinApplications)
+//         .where(eq(joinApplications.email, email))
+//         .limit(1);
+
+//       const application = applications[0];
+
+//       console.error("=== requestProgramMemberLoginLinkAction ===", {
+//         email,
+//         lastName,
+//         applications,
+//         members,
+//         member,
+//       });
+
+//       if (!application) {
+//         return { ok: false, message: "Invalid credentials down." };
+//       }
+
+//       const { lastName: expectedLastName } = splitName(application.fullName);
+//       if (
+//         !expectedLastName ||
+//         expectedLastName.toLowerCase() !== lastName.toLowerCase()
+//       ) {
+//         return { ok: false, message: "Invalid credentials up." };
+//       }
+
+//       // Create missing user + program member
+//       const { firstName, lastName: parsedLastName } = splitName(
+//         application.fullName,
+//       );
+//       const now = new Date();
+//       const normalizedEmail = application.email.toLowerCase();
+
+//       const [user] = await db
+//         .insert(users)
+//         .values({
+//           email: normalizedEmail,
+//           name: application.fullName,
+//           firstName,
+//           lastName: parsedLastName,
+//           emailVerified: true,
+//         })
+//         .onConflictDoUpdate({
+//           target: users.email,
+//           set: {
+//             name: application.fullName,
+//             firstName,
+//             lastName: parsedLastName,
+//             emailVerified: true,
+//             updatedAt: now,
+//           },
+//         })
+//         .returning({ id: users.id });
+
+//       const inserted = await db
+//         .insert(programMembers)
+//         .values({
+//           joinApplicationId: application.id,
+//           userId: user.id,
+//           role: application.applicationType,
+//           fullName: application.fullName,
+//           email: normalizedEmail,
+//           status:
+//             application.applicationType === "mentor"
+//               ? "verified_mentor"
+//               : "verified_member",
+//           currentStep: "dashboard_access",
+//           verifiedAt: now,
+//           loginCredentialsSentAt: now,
+//           payload: (application.payload as Record<string, unknown>) ?? {},
+//         })
+//         .onConflictDoNothing()
+//         .returning();
+
+//       member = inserted[0] ?? null;
+
+//       if (!member) {
+//         // Race: someone else created it — re-fetch
+//         const [existing] = await db
+//           .select()
+//           .from(programMembers)
+//           .where(eq(programMembers.joinApplicationId, application.id))
+//           .limit(1);
+//         member = existing ?? null;
+//       }
+
+//       if (!member) {
+//         return { ok: false, message: "Could not prepare your account." };
+//       }
+
+//       if (member.role === "youth") {
+//         await enrollMemberInWorkbookProgram(member.id, now);
+//         await syncMemberWorkbookDeliveries(member.id);
+//       }
+
+//       await syncJoinApplicationProjection(application.id);
+//     }
+
+//     console.error("=== requestProgramMemberLoginLinkAction ===", {
+//       email,
+//       lastName,
+//       members,
+//       member,
+//     });
+//     // Last-name check for existing member path
+//     const { lastName: expectedLastName } = splitName(member.fullName);
+//     if (
+//       !expectedLastName ||
+//       expectedLastName.toLowerCase() !== lastName.toLowerCase()
+//     ) {
+//       return { ok: false, message: "Invalid credentials." };
+//     }
+
+//     const { magicLinkUrl } = await ensureProgramMemberQuickLoginAccess(
+//       member.id,
+//     );
+
+//     return {
+//       ok: true,
+//       message: "Redirecting…",
+//       url: magicLinkUrl,
+//     };
+//   } catch (error) {
+//     console.error("requestProgramMemberLoginLinkAction error:", error);
+//     return {
+//       ok: false,
+//       message: "Could not sign you in. Please try again.",
+//     };
+//   }
+// }
 
 export async function updateMentorWorkflowMilestone(formData: FormData) {
   await requireAdmin();

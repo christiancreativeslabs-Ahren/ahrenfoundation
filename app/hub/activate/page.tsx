@@ -7,9 +7,9 @@ import ActivateYouthForm from "@/components/sections/ActivateYouthForm";
 import { FadeUp, GradientOrb, SectionLabel } from "@/components/ui/custom";
 
 export const metadata: Metadata = {
-  title: "Activate Account — Ahren Foundation",
+  title: "Set or reset your password — Ahren Foundation",
   description:
-    "Set a password for your Ahren Foundation youth membership and access the Community Hub.",
+    "Get a secure link to set or reset your Ahren Foundation password.",
 };
 
 export default function ActivateYouthPage() {
@@ -37,12 +37,15 @@ export default function ActivateYouthPage() {
                     letterSpacing: "-0.03em",
                   }}
                 >
-                  Activate your account
+                  Set or reset your password
                 </h1>
                 <p className="mb-8 text-base leading-relaxed text-[#8892b0]">
-                  Already applied as a youth member? Enter the email you used
+                  {/* Already applied as a youth member? Enter the email you used
                   when you applied. We’ll send a secure link (valid for 24
-                  hours) so you can set a password and log in.
+                  hours) so you can set a password and log in. */}
+                  Enter the email you joined with. We’ll send a secure link
+                  (valid for 7 days) to set a new password. Once saved, you’ll
+                  be signed in automatically.
                 </p>
               </FadeUp>
               <div className="card p-8" style={{ borderRadius: 28 }}>

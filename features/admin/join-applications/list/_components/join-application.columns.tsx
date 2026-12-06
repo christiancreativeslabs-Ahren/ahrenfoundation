@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import type { JoinApplicationListRow } from "@/lib/admin/join-applications";
 import type { MentorAssignmentCandidate } from "@/lib/admin/mentor-assignments";
 import { JoinApplicationActions } from "./join-application.actions";
+import { LoginStatusBadge } from "@/components/admin/login-status-badge";
 
 export function formatStatus(status: string) {
   return status
@@ -115,6 +116,11 @@ export function buildJoinApplicationColumns(input: {
             : "Not created"}
         </span>
       ),
+    },
+    {
+      id: "login",
+      header: "Login",
+      cell: ({ row }) => <LoginStatusBadge status={row.original.loginStatus} />,
     },
     {
       accessorKey: "memberCurrentStep",

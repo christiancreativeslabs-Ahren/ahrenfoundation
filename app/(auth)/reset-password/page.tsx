@@ -4,19 +4,22 @@ import Footer from "@/components/Footer";
 import PageTransition from "@/components/PageTransition";
 import ResetPasswordForm from "@/components/auth/reset-password-form";
 import { FadeUp, GradientOrb, SectionLabel } from "@/components/ui/custom";
+import { getPasswordSetupTokenInfo } from "@/lib/auth/account-setup";
 
 export const metadata: Metadata = {
   title: "Set Password — Ahren Foundation",
-  description: "Choose a new password for your Ahren Foundation account.",
+  description: "Choose a password for your Ahren Foundation account.",
 };
 
-type Props = {
-  searchParams: Promise<{ token?: string }>;
-};
+export const dynamic = "force-dynamic";
+
+type Props = { searchParams: Promise<{ token?: string }> };
 
 export default async function ResetPasswordPage({ searchParams }: Props) {
   const params = await searchParams;
   const token = params.token?.trim() ?? "";
+  const info = token ? await getPasswordSetupTokenInfo(token) : null;
+  const mode = info?.hasPassword ? "reset" : "setup";
 
   return (
     <PageTransition>
@@ -42,16 +45,24 @@ export default async function ResetPasswordPage({ searchParams }: Props) {
                     letterSpacing: "-0.03em",
                   }}
                 >
-                  Set your password
+                  {mode === "reset"
+                    ? "Reset your password"
+                    : "Set your password"}
                 </h1>
                 <p className="mb-8 text-sm leading-relaxed text-[#8892b0]">
-                  Choose a password for the Community Hub. This link expires in
-                  24 hours.
+                  {info
+                    ? `For ${info.email}. Once saved, you'll be signed in automatically.`
+                    : "Choose a password for your Ahren Foundation account."}
                 </p>
               </FadeUp>
 
               <div className="card p-8" style={{ borderRadius: 28 }}>
-                <ResetPasswordForm token={token} />
+                <ResetPasswordForm
+                  token={info ? token : ""}
+                  email={info?.email ?? ""}
+                  mode={mode}
+                  expired={Boolean(token) && !info}
+                />
               </div>
             </div>
           </section>

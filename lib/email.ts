@@ -669,19 +669,19 @@ Location: ${escapeHtml(data.location)}</pre>
 //   };
 // }
 
-export function communityWelcomeEmail(data: JoinParsedData): EmailPayload {
-  const rendered = renderCommunityWelcomeEmail({
-    name: data.fullName,
-    baseUrl: getAppBaseUrl(),
-  });
+// export function communityWelcomeEmail(data: JoinParsedData): EmailPayload {
+//   const rendered = renderCommunityWelcomeEmail({
+//     name: data.fullName,
+//     baseUrl: getAppBaseUrl(),
+//   });
 
-  return {
-    to: data.email,
-    subject: rendered.subject,
-    templateKey: rendered.templateKey,
-    html: rendered.html,
-  };
-}
+//   return {
+//     to: data.email,
+//     subject: rendered.subject,
+//     templateKey: rendered.templateKey,
+//     html: rendered.html,
+//   };
+// }
 
 export function emailVerificationEmail(
   name: string,
@@ -702,24 +702,25 @@ export function emailVerificationEmail(
   };
 }
 
-export function setPasswordEmail(
-  name: string,
-  email: string,
-  url: string,
-): EmailPayload {
-  const rendered = renderSetPasswordEmail({
-    name,
-    url,
-    baseUrl: getAppBaseUrl(),
-  });
+// export function setPasswordEmail(
+//   name: string,
+//   email: string,
+//   url: string,
+//   p0: { role: string; mode: string },
+// ): EmailPayload {
+//   const rendered = renderSetPasswordEmail({
+//     name,
+//     url,
+//     baseUrl: getAppBaseUrl(),
+//   });
 
-  return {
-    to: email,
-    subject: rendered.subject,
-    templateKey: rendered.templateKey,
-    html: rendered.html,
-  };
-}
+//   return {
+//     to: email,
+//     subject: rendered.subject,
+//     templateKey: rendered.templateKey,
+//     html: rendered.html,
+//   };
+// }
 
 import { emailShell } from "@/lib/workbook/email-shell";
 import {
@@ -839,22 +840,57 @@ export function renderCommunityWelcomeEmail(props: {
 //   };
 // }
 
+export function setPasswordEmail(
+  name: string,
+  email: string,
+  url: string,
+  options: { role?: string | null; mode?: "setup" | "reset" } = {},
+): EmailPayload {
+  const rendered = renderSetPasswordEmail({
+    name,
+    url,
+    baseUrl: getAppBaseUrl(),
+    role: options.role,
+    mode: options.mode,
+  });
+
+  return {
+    to: email,
+    subject: rendered.subject,
+    templateKey: rendered.templateKey,
+    html: rendered.html,
+  };
+}
+
 export function renderSetPasswordEmail(props: {
   name: string;
   url: string;
   baseUrl?: string;
+  role?: string | null;
+  mode?: "setup" | "reset";
 }): { subject: string; html: string; templateKey: string } {
   const baseUrl = props.baseUrl ?? getAppBaseUrl();
-  const subject = "Set your Ahren Foundation password";
+  const isReset = props.mode === "reset";
+  const isMentor = props.role === "mentor";
+
+  const subject = isReset
+    ? "Reset your Ahren Foundation password"
+    : isMentor
+      ? "Set up your Ahren Foundation mentor account"
+      : "Set your Ahren Foundation password";
+
+  const intro = isReset
+    ? "We received a request to reset the password on your Ahren Foundation account. Use the button below to choose a new one."
+    : isMentor
+      ? "You've been added as a mentor with Ahren Foundation. Choose a password to activate your account. Once it's saved, you'll be signed in and taken straight to your mentor dashboard."
+      : "Your Ahren Foundation account is ready for password sign-in. Choose a password below. Once it's saved, you'll be signed in automatically, and from then on you can log in with your email and password.";
 
   const bodyHtml = `
     ${greeting(props.name)}
+    ${paragraph(intro)}
+    ${emailButton(props.url, isReset ? "Reset password" : "Set password")}
     ${paragraph(
-      "You’re registered with Ahren Foundation as a youth member. Use the button below to choose a password and access the Community Hub.",
-    )}
-    ${emailButton(props.url, "Set password")}
-    ${paragraph(
-      "This link expires in 24 hours. If it expires, request a new one from the activate account page.",
+      "This link expires in 7 days and can only be used once. If it expires, use “Forgot password?” on the login page to get a new one.",
       { small: true },
     )}
     ${paragraph(
@@ -864,31 +900,84 @@ export function renderSetPasswordEmail(props: {
     <p style="margin:0 0 20px;color:#404040;font-size:13px;line-height:22px;word-break:break-all;">
       ${escapeHtml(props.url)}
     </p>
-    ${paragraph("If you did not request this, you can ignore this email.", {
+    ${paragraph("If you did not expect this email, you can safely ignore it.", {
       small: true,
     })}
     <p style="margin:0 0 8px;color:#000000;font-size:15px;font-weight:600;line-height:26px;">
       The Ahren Foundation Team
     </p>
-    ${emailButton(baseUrl, "Visit Ahren Foundation")}
   `;
 
   return {
     subject,
-    templateKey: "set_password",
+    templateKey: isReset ? "password_reset" : "set_password",
     html: emailShell({
       title: subject,
-      previewText:
-        "Choose a password to access the Ahren Foundation Community Hub. Link valid 24 hours.",
+      previewText: isReset
+        ? "Choose a new password for your Ahren Foundation account."
+        : "Choose a password to access your Ahren Foundation account. Link valid for 7 days.",
       baseUrl,
       heroEyebrow: "Account access",
-      heroTitle: "Set your password",
-      heroSubtitle: "Activate your youth membership login",
+      heroTitle: isReset ? "Reset your password" : "Set your password",
+      heroSubtitle: isMentor
+        ? "Activate your mentor account"
+        : "Secure access to your dashboard",
       showWorkbookMap: false,
       bodyHtml,
     }),
   };
 }
+
+// export function renderSetPasswordEmail(props: {
+//   name: string;
+//   url: string;
+//   baseUrl?: string;
+// }): { subject: string; html: string; templateKey: string } {
+//   const baseUrl = props.baseUrl ?? getAppBaseUrl();
+//   const subject = "Set your Ahren Foundation password";
+
+//   const bodyHtml = `
+//     ${greeting(props.name)}
+//     ${paragraph(
+//       "You’re registered with Ahren Foundation as a youth member. Use the button below to choose a password and access the Community Hub.",
+//     )}
+//     ${emailButton(props.url, "Set password")}
+//     ${paragraph(
+//       "This link expires in 24 hours. If it expires, request a new one from the activate account page.",
+//       { small: true },
+//     )}
+//     ${paragraph(
+//       "If the button does not work, copy and paste this link into your browser:",
+//       { small: true },
+//     )}
+//     <p style="margin:0 0 20px;color:#404040;font-size:13px;line-height:22px;word-break:break-all;">
+//       ${escapeHtml(props.url)}
+//     </p>
+//     ${paragraph("If you did not request this, you can ignore this email.", {
+//       small: true,
+//     })}
+//     <p style="margin:0 0 8px;color:#000000;font-size:15px;font-weight:600;line-height:26px;">
+//       The Ahren Foundation Team
+//     </p>
+//     ${emailButton(baseUrl, "Visit Ahren Foundation")}
+//   `;
+
+//   return {
+//     subject,
+//     templateKey: "set_password",
+//     html: emailShell({
+//       title: subject,
+//       previewText:
+//         "Choose a password to access the Ahren Foundation Community Hub. Link valid 24 hours.",
+//       baseUrl,
+//       heroEyebrow: "Account access",
+//       heroTitle: "Set your password",
+//       heroSubtitle: "Activate your youth membership login",
+//       showWorkbookMap: false,
+//       bodyHtml,
+//     }),
+//   };
+// }
 
 export function renderEmailVerificationEmail(props: {
   name: string;
@@ -970,6 +1059,10 @@ export function verifiedAccessEmail(name: string, email: string): EmailPayload {
   };
 }
 
+//  ${paragraph(
+//     "You can sign in to the Community Hub with Google or your email and password. If you need a password, use Activate account or Forgot password on the login page.",
+//   )}
+
 export function renderVerifiedAccessEmail(props: {
   name: string;
   email: string;
@@ -985,7 +1078,7 @@ export function renderVerifiedAccessEmail(props: {
       "Congratulations. You are now a Verified Member of Ahren Foundation.",
     )}
     ${paragraph(
-      "You can sign in to the Community Hub with Google or your email and password. If you need a password, use Activate account or Forgot password on the login page.",
+      "Sign in to the Community Hub with your email and password. If you haven't set a password yet, use “Forgot password?” on the login page and we'll email you a link.",
     )}
     ${infoBox(
       "Your access",

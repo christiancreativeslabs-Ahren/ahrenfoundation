@@ -47,6 +47,7 @@ import {
   JoinApplicationFilterSheet,
   type JoinApplicationListFilterState,
 } from "./join-application.filter.sheet";
+import { LOGIN_STATUS_LABELS } from "@/lib/admin/login-status";
 
 interface JoinApplicationTableProps {
   initialData: JoinApplicationListResponse;
@@ -175,6 +176,15 @@ export function JoinApplicationTable({
             onRemove: () => updateFilters({ status: null }),
           }
         : null,
+
+      currentInput.loginStatus
+        ? {
+            key: "loginStatus",
+            label: "Login",
+            value: LOGIN_STATUS_LABELS[currentInput.loginStatus],
+            onRemove: () => updateFilters({ loginStatus: null }),
+          }
+        : null,
     ].filter(Boolean) as Array<{
       key: string;
       label: string;
@@ -234,7 +244,7 @@ export function JoinApplicationTable({
                 Dashboard
               </Link>
               <Link
-                href="/join"
+                href="/hub/join"
                 className={cn(
                   buttonVariants(),
                   "bg-gradient-to-r from-[#00c9ff] to-[#00ff9d] text-[#080d2e] hover:opacity-95",
@@ -245,7 +255,7 @@ export function JoinApplicationTable({
             </div>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5">
+        {/* <CardContent className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5">
           {[
             {
               label: "Total applicants",
@@ -269,6 +279,48 @@ export function JoinApplicationTable({
               </div>
             </div>
           ))}
+        </CardContent> */}
+
+        <CardContent className="grid gap-4 sm:grid-cols-3 xl:grid-cols-7">
+          {[
+            {
+              label: "Total applicants",
+              value:
+                summary?.total ?? data?.totalCount ?? initialData.totalCount,
+            },
+            { label: "Approved", value: summary?.approved ?? 0 },
+            { label: "Rejected", value: summary?.rejected ?? 0 },
+            { label: "Reviewing", value: summary?.reviewing ?? 0 },
+            { label: "Community members", value: summary?.community ?? 0 },
+            { label: "Prospective mentees", value: summary?.youth ?? 0 },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+            >
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#00c9ff]">
+                {item.label}
+              </div>
+              <div className="mt-3 text-2xl font-bold text-white">
+                {formatCount(item.value)}
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => updateFilters({ loginStatus: "no_password" })}
+            className="rounded-2xl border border-amber-400/25 bg-amber-400/10 p-4 text-left transition hover:bg-amber-400/15"
+          >
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-200">
+              Need a password
+            </div>
+            <div className="mt-3 text-2xl font-bold text-white">
+              {formatCount(summary?.needsPassword ?? 0)}
+            </div>
+            <div className="mt-1 text-xs text-amber-100/80">
+              Click to show them
+            </div>
+          </button>
         </CardContent>
       </Card>
 
@@ -313,6 +365,7 @@ export function JoinApplicationTable({
                 search: null,
                 applicationType: "all",
                 status: null,
+                loginStatus: null,
               })
             }
           />
@@ -478,10 +531,26 @@ export function JoinApplicationTable({
       <JoinApplicationFilterSheet
         isOpen={isFilterOpen}
         onClose={() => setIsFilterOpen(false)}
+        // filters={{
+        //   search: currentInput.search,
+        //   applicationType: currentInput.applicationType,
+        //   status: currentInput.status,
+        // }}
+        // onApply={(filters: JoinApplicationListFilterState) =>
+        //   updateFilters({
+        //     search: filters.search ?? null,
+        //     applicationType: filters.applicationType ?? "all",
+        //     status:
+        //       filters.status && filters.status !== "all"
+        //         ? filters.status
+        //         : null,
+        //   })
+        // }
         filters={{
           search: currentInput.search,
           applicationType: currentInput.applicationType,
           status: currentInput.status,
+          loginStatus: currentInput.loginStatus,
         }}
         onApply={(filters: JoinApplicationListFilterState) =>
           updateFilters({
@@ -491,6 +560,10 @@ export function JoinApplicationTable({
               filters.status && filters.status !== "all"
                 ? filters.status
                 : null,
+            loginStatus:
+              filters.loginStatus && filters.loginStatus !== "all"
+                ? filters.loginStatus
+                : null,
           })
         }
         onReset={() =>
@@ -498,6 +571,7 @@ export function JoinApplicationTable({
             search: null,
             applicationType: "all",
             status: null,
+            loginStatus: null,
           })
         }
       />

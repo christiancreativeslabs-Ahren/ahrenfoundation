@@ -3,19 +3,24 @@
 import { useActionState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Loader2, Mail } from "lucide-react";
+// import {
+//   activateYouthAccountAction,
+//   type ActivateYouthState,
+// } from "@/actions/activate-youth-account";
+
 import {
-  activateYouthAccountAction,
-  type ActivateYouthState,
-} from "@/actions/activate-youth-account";
+  requestPasswordSetupAction,
+  type PasswordSetupRequestState,
+} from "@/actions/request-password-setup";
 
 const inputCls =
   "w-full bg-[rgba(255,255,255,0.04)] border border-[rgba(0,201,255,0.12)] rounded-xl px-4 py-3 text-white text-sm placeholder-[#8892b0] focus:border-[#00c9ff] outline-none";
 
-const initial: ActivateYouthState = { ok: false, message: "" };
+const initial: PasswordSetupRequestState = { ok: false, message: "" };
 
 export default function ActivateYouthForm() {
   const [state, formAction, pending] = useActionState(
-    activateYouthAccountAction,
+    requestPasswordSetupAction,
     initial,
   );
 
@@ -62,7 +67,7 @@ export default function ActivateYouthForm() {
         className="grad-bg inline-flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-bold text-[#080d2e] disabled:opacity-70"
       >
         {pending ? <Loader2 size={16} className="animate-spin" /> : null}
-        {pending ? "Sending…" : "Send activation link"}
+        {pending ? "Sending…" : "Send link"}
       </motion.button>
     </form>
   );

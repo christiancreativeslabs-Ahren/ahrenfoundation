@@ -52,7 +52,7 @@ export default function AuthActions({ mobile = false }: { mobile?: boolean }) {
         Log in
       </Link>
       <Link
-        href="/join"
+        href="/hub/join"
         className={`${linkBase} ${mobile ? "w-full" : ""}`}
         style={solidStyle}
       >

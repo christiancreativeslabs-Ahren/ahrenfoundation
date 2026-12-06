@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth/auth";
@@ -19,7 +19,10 @@ async function requireVerifiedMember() {
   const [member] = await db
     .select()
     .from(programMembers)
-    .where(eq(programMembers.email, session.user.email))
+    // .where(eq(programMembers.email, session.user.email))
+    .where(
+      sql`lower(${programMembers.email}) = ${session.user.email.toLowerCase()}`,
+    )
     .limit(1);
 
   if (

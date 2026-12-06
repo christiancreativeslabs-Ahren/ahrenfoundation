@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { emailEvents } from "@/db/schema";
 import {
   adminJoinNotificationEmail,
-  communityWelcomeEmail,
+  // communityWelcomeEmail,
   mentorWelcomeEmail,
   sendResendEmail,
   youthWelcomeEmail,
@@ -341,34 +341,57 @@ async function sendAndLogJoinEmail(
   }
 }
 
+// export async function sendJoinNotificationEmails(
+//   data: JoinParsedData,
+//   context: { programMemberId?: string } = {},
+// ) {
+//   // const applicantEmail =
+//   //   data.applicationType === "mentor"
+//   //     ? mentorWelcomeEmail(data)
+//   //     : youthWelcomeEmail(data);
+
+//   const applicantEmail =
+//     data.applicationType === "mentor"
+//       ? mentorWelcomeEmail(data)
+//       : youthWelcomeEmail(data);
+
+//   // : data.applicationType === "community"
+//   // ? communityWelcomeEmail(data)
+
+//   const adminEmail = adminJoinNotificationEmail(data);
+
+//   const applicantResult = await sendAndLogJoinEmail(applicantEmail, context);
+//   if (adminEmail) {
+//     await sendAndLogJoinEmail(adminEmail);
+//   }
+
+//   return {
+//     sent: applicantResult.sent,
+//     skipped: applicantResult.skipped,
+//   };
+// }
+
 export async function sendJoinNotificationEmails(
   data: JoinParsedData,
   context: { programMemberId?: string } = {},
 ) {
-  // const applicantEmail =
-  //   data.applicationType === "mentor"
-  //     ? mentorWelcomeEmail(data)
-  //     : youthWelcomeEmail(data);
+  const adminEmail = adminJoinNotificationEmail(data);
+
+  if (data.applicationType === "community") {
+    // The verification email Better Auth sends on sign-up is their welcome email.
+    if (adminEmail) await sendAndLogJoinEmail(adminEmail);
+    return { sent: true, skipped: false };
+  }
 
   const applicantEmail =
     data.applicationType === "mentor"
       ? mentorWelcomeEmail(data)
       : youthWelcomeEmail(data);
 
-  // : data.applicationType === "community"
-  // ? communityWelcomeEmail(data)
-
-  const adminEmail = adminJoinNotificationEmail(data);
-
   const applicantResult = await sendAndLogJoinEmail(applicantEmail, context);
-  if (adminEmail) {
-    await sendAndLogJoinEmail(adminEmail);
-  }
+  if (adminEmail) await sendAndLogJoinEmail(adminEmail);
 
-  return {
-    sent: applicantResult.sent,
-    skipped: applicantResult.skipped,
-  };
+  return { sent: applicantResult.sent, skipped: applicantResult.skipped };
 }
 
 export function getAdminEmails() {
