@@ -303,8 +303,10 @@ export default async function WorkbookModulePage({
           isCompleted={Boolean(data.submission)}
         />
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <article className="space-y-6">
+        {/* <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"> */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          {/* <article className="space-y-6"> */}
+          <article className="min-w-0 space-y-6">
             <Card className="border-white/10 bg-white/[0.03] text-white">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
@@ -318,7 +320,7 @@ export default async function WorkbookModulePage({
               </CardHeader>
               <CardContent>
                 <div
-                  className="prose prose-invert max-w-none prose-p:leading-8 prose-p:text-slate-200 prose-headings:text-white prose-strong:text-white"
+                  className="prose prose-invert max-w-none prose-p:leading-8 prose-p:text-slate-200 prose-headings:text-white prose-strong:text-white min-w-0 break-words [&_table]:w-full [&_table]:table-fixed [&_table]:text-sm [&_td]:break-words [&_td]:align-top [&_th]:break-words [&_th]:align-top"
                   dangerouslySetInnerHTML={{
                     __html: renderWorkbookModuleHtml(loadedModule(data.module)),
                   }}
@@ -384,7 +386,8 @@ export default async function WorkbookModulePage({
             />
           </article>
 
-          <aside className="space-y-6">
+          {/* <aside className="space-y-6"> */}
+          <aside className="min-w-0 space-y-6">
             <Card className="border-white/10 bg-white/[0.03] text-white">
               <CardHeader>
                 <CardTitle className="text-lg">Your status</CardTitle>
