@@ -258,8 +258,7 @@ export default async function WorkbookDashboardPage() {
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             <div className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 text-sm leading-6 text-slate-300">
-              Read the Workbook module inside the app, with the same content
-              delivered by email.
+              Read the Workbook module inside the app.
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 text-sm leading-6 text-slate-300">

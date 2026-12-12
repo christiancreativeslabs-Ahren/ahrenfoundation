@@ -214,7 +214,6 @@ export default async function WorkbookModulePage({
     data.questions.map((question) => [question.id, question]),
   );
 
-
   const loadedModule = (module: typeof data.module) => {
     switch (module.moduleKey) {
       case "module-1":
@@ -297,6 +296,12 @@ export default async function WorkbookModulePage({
         ) : null}
 
         {query.error ? <Alert type="error">{query.error}</Alert> : null}
+
+        <ModuleNavigation
+          previous={navigation.previous}
+          next={navigation.next}
+          isCompleted={Boolean(data.submission)}
+        />
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <article className="space-y-6">

@@ -260,19 +260,19 @@ export default async function MemberDashboardPage() {
               </div>
             </div>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-3">
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
               <div className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 text-sm text-slate-300">
                 Program:{" "}
                 <span className="text-white">
                   {workbook.program?.name ?? "Workbook not published"}
                 </span>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 text-sm text-slate-300">
+              {/* <div className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 text-sm text-slate-300">
                 Available:{" "}
                 <span className="text-white">
                   {workbook.availableModules.length} / {totalModules}
                 </span>
-              </div>
+              </div> */}
               <div className="rounded-2xl border border-white/10 bg-[#0d1538] p-4 text-sm text-slate-300">
                 Completed:{" "}
                 <span className="text-white">{completedModules}</span>

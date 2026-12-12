@@ -66,7 +66,12 @@ async function requireVerifiedMentee() {
     .where(eq(programMembers.email, session.user.email))
     .limit(1);
 
-  if (!member || member.status !== "verified_member" || member.role !== "youth") {
+  // if (!member || member.status !== "verified_member" || member.role !== "youth") {
+  if (
+    !member ||
+    member.status !== "verified_member" ||
+    !["youth", "community"].includes(member.role)
+  ) {
     throw new Error("Mentee access is required.");
   }
 
@@ -156,17 +161,23 @@ export async function saveWorkbookModuleAction(
     if (!subject) throw new Error("Email subject is required.");
     if (!openingCopy) throw new Error("Opening copy is required.");
     if (!scriptureText) throw new Error("Scripture text is required.");
-    if (!scriptureReference) throw new Error("Scripture reference is required.");
+    if (!scriptureReference)
+      throw new Error("Scripture reference is required.");
     if (!reflection) throw new Error("Reflection is required.");
     if (!focus) throw new Error("Focus is required.");
     if (!action) throw new Error("Action is required.");
 
-    const questions = Array.from({ length: Math.max(0, questionCount) }, (_, index) => {
-      const prompt = value(formData, `question_prompt_${index}`);
-      const responseType = value(formData, `question_response_type_${index}`) || "long_text";
-      const isRequired = String(formData.get(`question_required_${index}`) ?? "") === "true";
-      return { prompt, responseType, isRequired };
-    }).filter((question) => question.prompt);
+    const questions = Array.from(
+      { length: Math.max(0, questionCount) },
+      (_, index) => {
+        const prompt = value(formData, `question_prompt_${index}`);
+        const responseType =
+          value(formData, `question_response_type_${index}`) || "long_text";
+        const isRequired =
+          String(formData.get(`question_required_${index}`) ?? "") === "true";
+        return { prompt, responseType, isRequired };
+      },
+    ).filter((question) => question.prompt);
 
     if (!questions.length) {
       throw new Error("Add at least one question before saving the module.");
@@ -201,7 +212,9 @@ export async function saveWorkbookModuleAction(
         })
         .where(eq(programModules.id, moduleId));
 
-      await tx.delete(moduleQuestions).where(eq(moduleQuestions.moduleId, moduleId));
+      await tx
+        .delete(moduleQuestions)
+        .where(eq(moduleQuestions.moduleId, moduleId));
 
       await tx.insert(moduleQuestions).values(
         questions.map((question, index) => ({
@@ -226,7 +239,9 @@ export async function saveWorkbookModuleAction(
     unstable_rethrow(error);
     redirect(
       `/admin/workbook/${moduleId ?? ""}/edit?error=${encodeURIComponent(
-        error instanceof Error ? error.message : "Workbook module update failed.",
+        error instanceof Error
+          ? error.message
+          : "Workbook module update failed.",
       )}`,
     );
   }
