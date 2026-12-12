@@ -4,7 +4,7 @@ import {
   MENTEE_WELCOME_EMAIL,
   MENTOR_WELCOME_EMAIL,
   PROGRAM_WELCOME_EMAIL,
-} from "@/lib/workbook/content";
+} from "@/lib/workbook/content_old";
 import {
   alignmentTable,
   emailButton,

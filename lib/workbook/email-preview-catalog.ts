@@ -1,4 +1,4 @@
-import { AHREN_WORKBOOK_PROGRAM } from "@/lib/workbook/content";
+import { AHREN_WORKBOOK_PROGRAM } from "@/lib/workbook/content_old";
 
 export type EmailPreviewTemplate = {
   templateKey: string;
@@ -29,7 +29,8 @@ export function getEmailPreviewCatalog(): EmailPreviewCategory[] {
         {
           templateKey: "mentor-welcome",
           title: "Mentor Welcome",
-          description: "Welcome email for mentors entering the Workbook mentoring flow.",
+          description:
+            "Welcome email for mentors entering the Workbook mentoring flow.",
         },
         {
           templateKey: "program-welcome",

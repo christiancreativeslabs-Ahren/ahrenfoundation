@@ -1,4 +1,4 @@
-import type { WorkbookModuleDefinition } from "@/lib/workbook/content";
+import type { WorkbookModuleDefinition } from "@/lib/workbook/content_old";
 
 export type WelcomeEmailProps = {
   name: string;

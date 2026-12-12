@@ -1,0 +1,698 @@
+.
+|-- .DS_Store
+|-- .env.example
+|-- .env.local
+|-- .gitignore
+|-- actions
+|  |-- activate-youth-account.txt
+|  |-- admin.ts
+|  |-- bulk-email.ts
+|  |-- join copy.txt
+|  |-- join.ts
+|  |-- mark-email-verified-after-reset.ts
+|  |-- member.ts
+|  |-- mentor.ts
+|  |-- request-password-setup.ts
+|  |-- workbook-delivery.ts
+|  |-- workbook.ts
+|-- AGENTS.md
+|-- app
+|  |-- (api)
+|  |  |-- api
+|  |  |  |-- admin
+|  |  |  |  |-- community-posts
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- events
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- join-applications
+|  |  |  |  |  |-- emails
+|  |  |  |  |  |  |-- route.ts
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- mentees
+|  |  |  |  |  |-- export
+|  |  |  |  |  |  |-- route.ts
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- mentors
+|  |  |  |  |  |-- export
+|  |  |  |  |  |  |-- route.ts
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- opportunities
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- project-showcases
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- resources
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- workbook
+|  |  |  |  |  |-- submissions
+|  |  |  |  |  |  |-- [id]
+|  |  |  |  |  |  |  |-- export
+|  |  |  |  |  |  |  |  |-- route.ts
+|  |  |  |  |  |  |-- export
+|  |  |  |  |  |  |  |-- route.ts
+|  |  |  |-- auth
+|  |  |  |  |-- [...all]
+|  |  |  |  |  |-- route.ts
+|  |  |  |-- blob
+|  |  |  |  |-- upload
+|  |  |  |  |  |-- route.ts
+|  |  |  |-- certificates
+|  |  |  |  |-- [certificateNumber]
+|  |  |  |  |  |-- route.ts
+|  |  |  |-- cron
+|  |  |  |  |-- bulk-email
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- module-deliveries
+|  |  |  |  |  |-- route.ts
+|  |  |  |  |-- weekly-lessons
+|  |  |  |  |  |-- route.ts
+|  |  |  |-- email
+|  |  |  |  |-- click
+|  |  |  |  |  |-- [deliveryId]
+|  |  |  |  |  |  |-- [token]
+|  |  |  |  |  |  |  |-- route.ts
+|  |  |  |  |-- open
+|  |  |  |  |  |-- [deliveryId]
+|  |  |  |  |  |  |-- [token]
+|  |  |  |  |  |  |  |-- route.ts
+|  |  |  |-- mentor-guidelines
+|  |  |  |  |-- route.ts
+|  |  |  |-- resources
+|  |  |  |  |-- view
+|  |  |  |  |  |-- [id]
+|  |  |  |  |  |  |-- route.ts
+|  |-- (auth)
+|  |  |-- login
+|  |  |  |-- page.tsx
+|  |  |-- reset-password
+|  |  |  |-- page.tsx
+|  |-- (authed)
+|  |  |-- (admin)
+|  |  |  |-- admin
+|  |  |  |  |-- assignments
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- blog
+|  |  |  |  |  |-- [id]
+|  |  |  |  |  |  |-- edit
+|  |  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- new
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- bulk-email
+|  |  |  |  |  |-- [campaignId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- compose
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- community-posts
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- content
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- dashboard
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- email-events
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- engagement
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- events
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- home
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- join-applications
+|  |  |  |  |  |-- [applicationId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- mentees
+|  |  |  |  |  |-- [memberId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- mentors
+|  |  |  |  |  |-- [memberId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- module-submissions
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- onboarding
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- opportunities
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- program-members
+|  |  |  |  |  |-- [memberId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- project-showcases
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- resources
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- showcase
+|  |  |  |  |  |-- [id]
+|  |  |  |  |  |  |-- edit
+|  |  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- new
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- workbook
+|  |  |  |  |-- workbook-submissions
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- [moduleId]
+|  |  |  |  |  |  |-- edit
+|  |  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- deliveries
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- import
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- submissions
+|  |  |  |  |  |  |-- [submissionId]
+|  |  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |-- layout.tsx
+|  |  |-- (users)
+|  |  |  |-- dashboard
+|  |  |  |  |-- mentor
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- page.tsx
+|  |  |  |  |-- resources
+|  |  |  |  |  |-- [id]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |  |-- resource-pdf-viewer-client.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- workbook
+|  |  |  |  |  |-- [moduleId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page copy.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |-- mentor
+|  |  |  |  |-- dashboard
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- mentees
+|  |  |  |  |  |-- [memberId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- sessions
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- submissions
+|  |  |  |  |  |-- [submissionId]
+|  |  |  |  |  |  |-- page.tsx
+|  |  |  |  |  |-- page.tsx
+|  |-- (email)
+|  |  |-- email-preview
+|  |  |  |-- [category]
+|  |  |  |  |-- [template]
+|  |  |  |  |  |-- not-found.tsx
+|  |  |  |  |  |-- page.tsx
+|  |  |  |-- onboarding
+|  |  |  |  |-- [template]
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- page.tsx
+|  |  |  |-- page.tsx
+|  |  |  |-- workbook
+|  |  |  |  |-- [template]
+|  |  |  |  |  |-- page.tsx
+|  |  |  |  |-- actions.ts
+|  |  |  |  |-- page.tsx
+|  |-- about
+|  |  |-- page.tsx
+|  |-- admin
+|  |  |-- login
+|  |  |  |-- page.tsx
+|  |-- api
+|  |  |-- admin
+|  |  |  |-- join-applications
+|  |  |  |  |-- export
+|  |  |  |  |  |-- route.ts
+|  |-- become-a-mentor
+|  |  |-- page.tsx
+|  |-- blog
+|  |  |-- [slug]
+|  |  |  |-- page.tsx
+|  |  |-- page copy.tsx
+|  |  |-- page.tsx
+|  |-- citireach
+|  |  |-- page.tsx
+|  |-- contact
+|  |  |-- page.tsx
+|  |-- favicon.ico
+|  |-- globals.css
+|  |-- hub
+|  |  |-- activate
+|  |  |  |-- page.tsx
+|  |  |-- join
+|  |  |  |-- page.tsx
+|  |  |-- login
+|  |  |  |-- page copy.txt
+|  |  |  |-- page.tsx
+|  |  |-- onboarding
+|  |  |  |-- page.tsx
+|  |  |-- page copy.txt
+|  |  |-- page.tsx
+|  |  |-- quick-access
+|  |  |  |-- page.tsx
+|  |  |-- welcome
+|  |  |  |-- page.tsx
+|  |-- join
+|  |  |-- page.tsx
+|  |-- layout.tsx
+|  |-- lessons
+|  |  |-- [deliveryId]
+|  |  |  |-- page.tsx
+|  |-- loading.tsx
+|  |-- mentor
+|  |  |-- login
+|  |  |  |-- page.tsx
+|  |  |-- onboarding
+|  |  |  |-- page.tsx
+|  |  |-- welcome
+|  |  |  |-- page.tsx
+|  |-- mentors
+|  |  |-- page.tsx
+|  |-- not-found.tsx
+|  |-- objectives
+|  |  |-- page.tsx
+|  |-- page.tsx
+|  |-- partners
+|  |  |-- page.tsx
+|  |-- projects
+|  |  |-- page.tsx
+|  |-- providers.tsx
+|  |-- showcase
+|  |  |-- [slug]
+|  |  |  |-- page.tsx
+|  |  |-- page.tsx
+|  |-- team
+|  |  |-- page.tsx
+|  |-- training
+|  |  |-- apply
+|  |  |  |-- page.tsx
+|  |-- what-we-do
+|  |  |-- page.tsx
+|  |-- workbook
+|  |  |-- [deliveryId]
+|  |  |  |-- page.tsx
+|-- CLAUDE.md
+|-- components
+|-- components.json
+|  |-- admin
+|  |  |-- admin-shell.tsx
+|  |  |-- application-review-buttons.tsx
+|  |  |-- bulk-email-composer.tsx
+|  |  |-- export-submission-button.tsx
+|  |  |-- login-status-badge.tsx
+|  |  |-- member-account-actions.tsx
+|  |  |-- member-login-link-dialog copy.tsx
+|  |  |-- member-login-link-dialog.tsx
+|  |  |-- member-registration-dialog.tsx
+|  |  |-- mentor-assignment-dialog.tsx
+|  |  |-- mentor-bulk-assignment-wizard.tsx
+|  |  |-- resend-workbook-email-dialog.tsx
+|  |  |-- send-password-link-dialog.tsx
+|  |  |-- training-application-settings-dialog.tsx
+|  |  |-- workbook-module-editor.tsx
+|  |-- auth
+|  |  |-- auth-actions.tsx
+|  |  |-- login-form.tsx
+|  |  |-- login-page.tsx
+|  |  |-- quick-login-form.txt
+|  |  |-- quick-login-page.tsx
+|  |  |-- reset-password-form.tsx
+|  |  |-- sign-out-button.tsx
+|  |  |-- welcome-page.tsx
+|  |-- blog
+|  |  |-- blog-share-bar.tsx
+|  |-- Footer.tsx
+|  |-- MarqueeTicker.tsx
+|  |-- mentor
+|  |  |-- mentor-review-form.tsx
+|  |  |-- mentor-session-form.tsx
+|  |  |-- mentor-workspace-nav.tsx
+|  |-- Navbar.tsx
+|  |-- PageTransition.tsx
+|  |-- ScripturesSection.tsx
+|  |-- sections
+|  |  |-- AboutPage.tsx
+|  |  |-- ActivateYouthForm.tsx
+|  |  |-- BecomeMentorPage.tsx
+|  |  |-- BlogPage copy.tsx
+|  |  |-- BlogPage.tsx
+|  |  |-- CitiReachPage.tsx
+|  |  |-- CommunityHubPage.tsx
+|  |  |-- CommunitySignupForm.tsx
+|  |  |-- ContactPage.tsx
+|  |  |-- HomePage.tsx
+|  |  |-- HubPage.tsx
+|  |  |-- MentorsPage.tsx
+|  |  |-- ObjectivesPage.tsx
+|  |  |-- PartnersPage.tsx
+|  |  |-- ProjectsPage.tsx
+|  |  |-- TeamPage.tsx
+|  |  |-- TrainingApplyPage.tsx
+|  |  |-- WhatWeDoPage.tsx
+|  |-- shared
+|  |  |-- table
+|  |  |  |-- bulk-actions.tsx
+|  |  |  |-- column-header.tsx
+|  |  |  |-- column-visibility.tsx
+|  |  |  |-- csv-utils.ts
+|  |  |  |-- dialogs
+|  |  |  |  |-- base-delete-dialog.tsx
+|  |  |  |  |-- base-filter-dialog.tsx
+|  |  |  |  |-- index.ts
+|  |  |  |-- export-button.tsx
+|  |  |  |-- filter-tags.tsx
+|  |  |  |-- index.ts
+|  |  |  |-- loading-skeleton.tsx
+|  |  |  |-- pagination.tsx
+|  |  |  |-- selection-column.tsx
+|  |  |  |-- toolbar.tsx
+|  |-- TechShowcase.tsx
+|  |-- ui
+|  |  |-- badge.tsx
+|  |  |-- button.tsx
+|  |  |-- card.tsx
+|  |  |-- checkbox.tsx
+|  |  |-- custom
+|  |  |  |-- index.tsx
+|  |  |-- dialog.tsx
+|  |  |-- index.ts
+|  |  |-- input-fields
+|  |  |  |-- checkbox.tsx
+|  |  |  |-- date-input.tsx
+|  |  |  |-- date-time-input.tsx
+|  |  |  |-- email-input.tsx
+|  |  |  |-- field-styles.ts
+|  |  |  |-- hidden-input.tsx
+|  |  |  |-- index.ts
+|  |  |  |-- number-input.tsx
+|  |  |  |-- phone-input.tsx
+|  |  |  |-- radio-group.tsx
+|  |  |  |-- select.tsx
+|  |  |  |-- text-input.tsx
+|  |  |  |-- textarea.tsx
+|  |  |  |-- url-input.tsx
+|  |  |-- input.tsx
+|  |  |-- radio-group.tsx
+|  |  |-- select.tsx
+|  |  |-- separator.tsx
+|  |  |-- sheet.tsx
+|  |  |-- sidebar.tsx
+|  |  |-- skeleton.tsx
+|  |  |-- table.tsx
+|  |  |-- textarea.tsx
+|  |  |-- tooltip.tsx
+|-- db
+|  |-- drizzle.base.ts
+|  |-- drizzle.transaction.ts
+|  |-- drizzle.types.ts
+|  |-- index.ts
+|  |-- migrations
+|  |  |-- drizzle-dev.config.ts
+|  |  |-- drizzle-prod.config.ts
+|  |  |-- drizzle-staging.config.ts
+|  |  |-- migrate.ts
+|  |  |-- production
+|  |  |  |-- 0000_rare_black_panther.sql
+|  |  |  |-- 0001_flashy_rafael_vega.sql
+|  |  |  |-- 0002_petite_pestilence.sql
+|  |  |  |-- 0003_dazzling_dexter_bennett.sql
+|  |  |  |-- 0004_noisy_oracle.sql
+|  |  |  |-- meta
+|  |  |  |  |-- _journal.json
+|  |  |  |  |-- 0000_snapshot.json
+|  |  |  |  |-- 0001_snapshot.json
+|  |  |  |  |-- 0002_snapshot.json
+|  |  |  |  |-- 0003_snapshot.json
+|  |  |  |  |-- 0004_snapshot.json
+|  |-- schema.ts
+|  |-- seeds
+|  |  |-- admin-auth-user.ts
+|  |  |-- mentors.ts
+|  |  |-- showcase-taxonomy.ts
+|  |  |-- workbook
+|  |  |-- workbook.seed.ts
+|  |  |  |-- index.ts
+|  |  |  |-- module-01.ts
+|  |  |  |-- module-02.ts
+|  |  |  |-- module-03.ts
+|  |  |  |-- module-04.ts
+|  |  |  |-- module-05.ts
+|  |  |  |-- module-06.ts
+|  |  |  |-- module-07.ts
+|  |  |  |-- module-08.ts
+|  |  |  |-- module-09.ts
+|  |  |  |-- module-10.ts
+|  |  |  |-- module-11.ts
+|  |  |  |-- module-12.ts
+|  |  |  |-- shared.ts
+|  |  |  |-- workbook-data.json
+|-- drizzle.config.ts
+|-- eslint.config.mjs
+|-- features
+|  |-- admin
+|  |  |-- blog
+|  |  |  |-- _actions
+|  |  |  |  |-- blog-actions.ts
+|  |  |  |  |-- upload-blog-image.ts
+|  |  |  |-- _components
+|  |  |  |  |-- blog-post-editor.tsx
+|  |  |  |  |-- blog-post-list.tsx
+|  |  |-- community-posts
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- community-post.card.tsx
+|  |  |  |  |  |-- community-post.columns.tsx
+|  |  |  |  |  |-- community-post.filter.sheet.tsx
+|  |  |  |  |  |-- community-post.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-community-post-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- community-post-list-query-options.ts
+|  |  |  |  |  |-- parse-community-post-list-input.ts
+|  |  |-- events
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- event.card.tsx
+|  |  |  |  |  |-- event.columns.tsx
+|  |  |  |  |  |-- event.filter.sheet.tsx
+|  |  |  |  |  |-- event.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-event-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- event-list-query-options.ts
+|  |  |  |  |  |-- parse-event-list-input.ts
+|  |  |-- join-applications
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- join-application.actions.tsx
+|  |  |  |  |  |-- join-application.card.tsx
+|  |  |  |  |  |-- join-application.columns.tsx
+|  |  |  |  |  |-- join-application.filter.sheet.tsx
+|  |  |  |  |  |-- join-application.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-join-application-emails.ts
+|  |  |  |  |  |-- use-join-application-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- join-application-list-query-options.ts
+|  |  |  |  |  |-- parse-join-application-list-input.ts
+|  |  |-- mentees
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- mentee.actions.tsx
+|  |  |  |  |  |-- mentee.columns.tsx
+|  |  |  |  |  |-- mentee.filter.sheet.tsx
+|  |  |  |  |  |-- mentee.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-mentee-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- mentee-list-query-options.ts
+|  |  |  |  |  |-- parse-mentee-list-input.ts
+|  |  |-- mentors
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- mentor-mentee-assignment-dialog.tsx
+|  |  |  |  |  |-- mentor.actions.tsx
+|  |  |  |  |  |-- mentor.card.tsx
+|  |  |  |  |  |-- mentor.columns.tsx
+|  |  |  |  |  |-- mentor.filter.sheet.tsx
+|  |  |  |  |  |-- mentor.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-mentor-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- mentor-list-query-options.ts
+|  |  |  |  |  |-- parse-mentor-list-input.ts
+|  |  |-- opportunities
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- opportunity.card.tsx
+|  |  |  |  |  |-- opportunity.columns.tsx
+|  |  |  |  |  |-- opportunity.filter.sheet.tsx
+|  |  |  |  |  |-- opportunity.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-opportunity-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- opportunity-list-query-options.ts
+|  |  |  |  |  |-- parse-opportunity-list-input.ts
+|  |  |-- project-showcases
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- project-showcase.card.tsx
+|  |  |  |  |  |-- project-showcase.columns.tsx
+|  |  |  |  |  |-- project-showcase.filter.sheet.tsx
+|  |  |  |  |  |-- project-showcase.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-project-showcase-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- parse-project-showcase-list-input.ts
+|  |  |  |  |  |-- project-showcase-list-query-options.ts
+|  |  |-- resources
+|  |  |  |-- _actions
+|  |  |  |  |-- create-resource.ts
+|  |  |  |  |-- resource-actions.ts
+|  |  |  |-- list
+|  |  |  |  |-- _components
+|  |  |  |  |  |-- pdf-document.tsx
+|  |  |  |  |  |-- resource-create-dialog.tsx
+|  |  |  |  |  |-- resource-pdf-viewer.tsx
+|  |  |  |  |  |-- resource-row-actions.tsx
+|  |  |  |  |  |-- resource.card.tsx
+|  |  |  |  |  |-- resource.columns.tsx
+|  |  |  |  |  |-- resource.filter.sheet.tsx
+|  |  |  |  |  |-- resource.table.tsx
+|  |  |  |  |-- _hooks
+|  |  |  |  |  |-- use-resource-list.ts
+|  |  |  |  |-- _lib
+|  |  |  |  |  |-- parse-resource-list-input.ts
+|  |  |  |  |  |-- resource-list-query-options.ts
+|  |  |-- showcase
+|  |  |  |-- _actions
+|  |  |  |  |-- showcase-actions.ts
+|  |  |  |  |-- showcase-media-actions.ts
+|  |  |  |  |-- showcase-taxonomy-actions.ts
+|  |  |  |  |-- upload-showcase-image.ts
+|  |  |  |-- _components
+|  |  |  |  |-- showcase-item-editor.tsx
+|  |  |  |  |-- showcase-item-list.tsx
+|  |  |  |  |-- showcase-media-manager.tsx
+|-- hooks
+|  |-- use-mobile.ts
+|-- lib
+|  |-- admin
+|  |  |-- api-auth.ts
+|  |  |-- bulk-email.ts
+|  |  |-- community-posts.ts
+|  |  |-- events.ts
+|  |  |-- join-applications.ts
+|  |  |-- login-status.ts
+|  |  |-- member-approval.ts
+|  |  |-- member-workflow.ts
+|  |  |-- mentees.ts
+|  |  |-- mentor-assignments.ts
+|  |  |-- mentors.ts
+|  |  |-- opportunities.ts
+|  |  |-- project-showcases.ts
+|  |  |-- resources.ts
+|  |-- application-settings.shared.ts
+|  |-- application-settings.ts
+|  |-- auth
+|  |  |-- access.ts
+|  |  |-- account-setup.ts
+|  |  |-- auth-client.ts
+|  |  |-- auth-old.txt
+|  |  |-- auth.ts
+|  |-- blob
+|  |  |-- blog-blob.ts
+|  |  |-- resource-blob.ts
+|  |-- data.ts
+|  |-- email.ts
+|  |-- mentorship.ts
+|  |-- names.ts
+|  |-- pdf.ts
+|  |-- program.ts
+|  |-- utils.ts
+|  |-- validations
+|  |  |-- join.ts
+|  |-- workbook
+|  |  |-- content.ts
+|  |  |-- email-markup.ts
+|  |  |-- email-preview-catalog.ts
+|  |  |-- email-renderer.ts
+|  |  |-- email-shared.ts
+|  |  |-- email-shell.ts
+|  |  |-- email-types.ts
+|  |  |-- email.ts
+|  |  |-- index.ts
+|  |  |-- service.ts
+|  |  |-- urls.ts
+|-- next-env.d.ts
+|-- next.config.ts
+|-- package-lock.json
+|-- package.json
+|-- pnpm-lock.yaml
+|-- pnpm-workspace.yaml
+|-- postcss.config.mjs
+|-- public
+|  |-- apple-icon.png
+|  |-- assets
+|  |  |-- logo-horizontal.png
+|  |  |-- logo-icon-color.png
+|  |  |-- logo-icon-dark.png
+|  |  |-- logo-stacked.png
+|  |-- favicon-32.png
+|  |-- file.svg
+|  |-- globe.svg
+|  |-- icon-192.png
+|  |-- icon-512.png
+|  |-- mentors
+|  |  |-- caleb-adamu.jpg
+|  |  |-- charles-toriola.jpg
+|  |  |-- chelsea-ifeyinwa-obianwu.jpg
+|  |  |-- dien-bassey.jpg
+|  |  |-- dr-osagie-itamah.jpg
+|  |  |-- emmanuel-akin-williams.jpg
+|  |  |-- emmanuel-emeka-joseph.jpg
+|  |  |-- emmanuel-yebo-shiawoya.jpg
+|  |  |-- engr-kenneth-ogbebor.jpg
+|  |  |-- eweloghena.jpg
+|  |  |-- folakemi-ajala.jpg
+|  |  |-- grace-iroh.jpg
+|  |  |-- ibidun-adeleke.jpg
+|  |  |-- ifeoluwa-odugbesan.jpg
+|  |  |-- inimfon-charles-joseph.jpg
+|  |  |-- james-edidiong-victory.jpg
+|  |  |-- john-akinola.jpg
+|  |  |-- joshua-akinyoade.jpg
+|  |  |-- miracle-mike-ndubueze.jpg
+|  |  |-- olamide-joseph.jpg
+|  |  |-- olumide-abogunloko.jpg
+|  |  |-- prince-ogabi.jpg
+|  |  |-- samuel-shola.jpg
+|  |  |-- stephanie-oyelade.jpg
+|  |  |-- taiwo-oladipupo.jpg
+|  |  |-- tobi-ayelaagbe.jpg
+|  |  |-- tolulope-akin-williams.jpg
+|  |  |-- tolulope-fadare.jpg
+|  |  |-- zacchaeus-akinwale.jpg
+|  |-- next.svg
+|  |-- showcase
+|  |  |-- building-kingdom.jpg
+|  |  |-- cclabs-workspace.jpg
+|  |  |-- collaborate-whiteboard.jpg
+|  |  |-- digital-creator.jpg
+|  |  |-- fellowship-circle.jpg
+|  |  |-- mentorship-1on1.jpg
+|  |  |-- prayer-gathering.jpg
+|  |  |-- tech-community.jpg
+|  |-- team
+|  |  |-- dien-bassey.jpg
+|  |  |-- emmanuel-akin-williams.jpg
+|  |  |-- emmanuel-shiawoya.jpg
+|  |  |-- joshua-akinyoade.jpg
+|  |-- vercel.svg
+|  |-- window.svg
+|-- README.md
+|-- TASK-PLAN.txt
+|-- tree.txt
+|-- tsconfig.json
+|-- types
+|  |-- join.ts
+|  |-- nodemailer.d.ts
+|-- vercel.json
+|-- WORKBOOK-MERGE-IMPLEMENTATION-REVIEW.md

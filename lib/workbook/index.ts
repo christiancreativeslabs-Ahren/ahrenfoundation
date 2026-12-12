@@ -909,6 +909,111 @@ export async function getWorkbookModulePageData(
   };
 }
 
+export type WorkbookModuleNavItem = {
+  id: string;
+  moduleKey: string;
+  moduleNumber: number;
+  title: string;
+  isAvailable: boolean;
+  opensAt: Date | null;
+};
+
+/**
+ * Finds the modules before and after `moduleId` in the same program,
+ * with whether this member can open each one yet. A module is open when
+ * its delivery date has passed or the member has already submitted it —
+ * the same rule used by the Workbook list and the module page.
+ */
+export async function getWorkbookModuleNavigation(
+  programId: string,
+  moduleId: string,
+  programMemberId: string,
+): Promise<{
+  previous: WorkbookModuleNavItem | null;
+  next: WorkbookModuleNavItem | null;
+}> {
+  const modules = await getWorkbookModulesForProgram(programId);
+  const index = modules.findIndex((module) => module.id === moduleId);
+
+  if (index === -1) {
+    return { previous: null, next: null };
+  }
+
+  const neighbours = [modules[index - 1], modules[index + 1]].filter(
+    (module): module is (typeof modules)[number] => Boolean(module),
+  );
+
+  if (!neighbours.length) {
+    return { previous: null, next: null };
+  }
+
+  const neighbourIds = neighbours.map((module) => module.id);
+
+  const [deliveries, submissions] = await Promise.all([
+    db
+      .select({
+        moduleId: moduleDeliveries.moduleId,
+        scheduledFor: moduleDeliveries.scheduledFor,
+      })
+      .from(moduleDeliveries)
+      .where(
+        and(
+          eq(moduleDeliveries.programMemberId, programMemberId),
+          inArray(moduleDeliveries.moduleId, neighbourIds),
+        ),
+      ),
+    db
+      .select({ moduleId: moduleSubmissions.moduleId })
+      .from(moduleSubmissions)
+      .where(
+        and(
+          eq(moduleSubmissions.programMemberId, programMemberId),
+          inArray(moduleSubmissions.moduleId, neighbourIds),
+        ),
+      ),
+  ]);
+
+  const now = new Date();
+  const deliveryByModuleId = new Map(
+    deliveries.map((delivery) => [delivery.moduleId, delivery]),
+  );
+  const submittedModuleIds = new Set(
+    submissions.map((submission) => submission.moduleId),
+  );
+
+  const toNavItem = (
+    module: (typeof modules)[number] | undefined,
+  ): WorkbookModuleNavItem | null => {
+    if (!module) return null;
+
+    const delivery = deliveryByModuleId.get(module.id);
+    const opensAt = delivery?.scheduledFor ?? null;
+    const isAvailable =
+      submittedModuleIds.has(module.id) ||
+      Boolean(opensAt && opensAt <= now);
+
+    return {
+      id: module.id,
+      moduleKey: module.moduleKey,
+      moduleNumber: module.moduleNumber,
+      title: getModuleDefinitionTitle(module.moduleKey) ?? module.title,
+      isAvailable,
+      opensAt,
+    };
+  };
+
+  return {
+    previous: toNavItem(modules[index - 1]),
+    next: toNavItem(modules[index + 1]),
+  };
+}
+
+function getModuleDefinitionTitle(moduleKey: string) {
+  return AHREN_WORKBOOK_PROGRAM.modules.find(
+    (module) => module.moduleKey === moduleKey,
+  )?.title;
+}
+
 export async function getWorkbookSubmissionById(submissionId: string) {
   const [row] = await db
     .select({

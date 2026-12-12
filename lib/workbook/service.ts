@@ -17,7 +17,7 @@ import { sendEmail } from "@/lib/email";
 import {
   AHREN_WORKBOOK_PROGRAM,
   type WorkbookModuleDefinition,
-} from "@/lib/workbook/content";
+} from "@/lib/workbook/content_old";
 import { renderWorkbookModuleEmail } from "@/lib/workbook/email-renderer";
 import { moduleDefinitionFromPayload } from "@/lib/workbook/email-shared";
 import {

@@ -1,7 +1,7 @@
 import {
   AHREN_WORKBOOK_PROGRAM,
   type WorkbookModuleDefinition,
-} from "@/lib/workbook/content";
+} from "@/lib/workbook/content_old";
 export { getWorkbookPreviewTemplates } from "@/lib/workbook/email-preview-catalog";
 
 export function moduleDefinitionFromPayload(module: {

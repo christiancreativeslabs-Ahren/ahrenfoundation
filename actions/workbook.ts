@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/db";
 import { getAdminEmails } from "@/lib/validations/join";
@@ -95,6 +95,7 @@ export async function importWorkbookFromJson(
 
     redirect("/admin/workbook/import?imported=1");
   } catch (error) {
+    unstable_rethrow(error);
     redirect(
       `/admin/workbook/import?error=${encodeURIComponent(
         error instanceof Error ? error.message : "Workbook import failed.",
@@ -222,6 +223,7 @@ export async function saveWorkbookModuleAction(
 
     redirect(`/admin/workbook/${moduleId}?updated=1`);
   } catch (error) {
+    unstable_rethrow(error);
     redirect(
       `/admin/workbook/${moduleId ?? ""}/edit?error=${encodeURIComponent(
         error instanceof Error ? error.message : "Workbook module update failed.",
@@ -334,6 +336,9 @@ export async function submitWorkbookModuleAnswers(
 
     redirect(`${returnTo}?submitted=1`);
   } catch (error) {
+    // redirect() works by throwing; let Next handle it instead of
+    // treating a successful submit as an error.
+    unstable_rethrow(error);
     const message =
       error instanceof Error ? error.message : "Workbook submission failed.";
     const moduleId = value(formData, "module_id");

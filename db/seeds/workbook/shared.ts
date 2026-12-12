@@ -1,4 +1,4 @@
-import type { WorkbookModuleDefinition } from "@/lib/workbook/content";
+import type { WorkbookModuleDefinition } from "@/lib/workbook/content_old";
 import type { WorkbookImportModuleInput } from "@/lib/workbook";
 
 function escapeHtml(value: string) {

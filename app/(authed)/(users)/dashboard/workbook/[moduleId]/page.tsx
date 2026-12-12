@@ -2,7 +2,13 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { BookOpen, CheckCircle2, ArrowLeft } from "lucide-react";
+import {
+  BookOpen,
+  CheckCircle2,
+  ArrowLeft,
+  ArrowRight,
+  Lock,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/db";
@@ -10,8 +16,10 @@ import { programMembers } from "@/db/schema";
 import { submitWorkbookModuleAnswers } from "@/actions/workbook";
 import { AHREN_WORKBOOK_PROGRAM } from "@/lib/workbook/content";
 import {
+  getWorkbookModuleNavigation,
   getWorkbookModulePageData,
   renderWorkbookModuleHtml,
+  type WorkbookModuleNavItem,
 } from "@/lib/workbook";
 import { recordEngagementEvent } from "@/lib/workbook/service";
 import { Button } from "@/components/ui/button";
@@ -54,6 +62,92 @@ function dateLabel(value: Date | string | null | undefined) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
+}
+
+function ModuleNavigation({
+  previous,
+  next,
+  isCompleted,
+}: {
+  previous: WorkbookModuleNavItem | null;
+  next: WorkbookModuleNavItem | null;
+  isCompleted: boolean;
+}) {
+  if (!previous && !next) return null;
+
+  const showPrevious = Boolean(previous?.isAvailable);
+  // The next button only appears once this module's questions are submitted.
+  const showNext = Boolean(next && isCompleted);
+
+  return (
+    <nav
+      aria-label="Module navigation"
+      className="flex flex-col gap-3 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="sm:max-w-[48%]">
+        {showPrevious && previous ? (
+          <Link
+            href={`/dashboard/workbook/${previous.id}`}
+            className="group inline-flex w-full items-center gap-3 rounded-2xl border border-white/15 px-4 py-3 text-left hover:bg-white/10"
+          >
+            <ArrowLeft
+              size={16}
+              className="shrink-0 text-[#00c9ff] transition group-hover:-translate-x-0.5"
+            />
+            <span className="min-w-0">
+              <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-400">
+                Previous module
+              </span>
+              <span className="block truncate text-sm font-semibold text-white">
+                Module {previous.moduleNumber}: {previous.title}
+              </span>
+            </span>
+          </Link>
+        ) : null}
+      </div>
+
+      <div className="sm:ml-auto sm:max-w-[48%]">
+        {showNext && next ? (
+          next.isAvailable ? (
+            <Link
+              href={`/dashboard/workbook/${next.id}`}
+              className="group inline-flex w-full items-center justify-end gap-3 rounded-2xl bg-gradient-to-r from-[#00c9ff] to-[#00ff9d] px-4 py-3 text-right text-[#080d2e]"
+            >
+              <span className="min-w-0">
+                <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#080d2e]/70">
+                  Next module
+                </span>
+                <span className="block truncate text-sm font-bold">
+                  Module {next.moduleNumber}: {next.title}
+                </span>
+              </span>
+              <ArrowRight
+                size={16}
+                className="shrink-0 transition group-hover:translate-x-0.5"
+              />
+            </Link>
+          ) : (
+            <div className="inline-flex w-full items-center justify-end gap-3 rounded-2xl border border-white/10 px-4 py-3 text-right text-slate-400">
+              <span className="min-w-0">
+                <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em]">
+                  Next module
+                </span>
+                <span className="block text-sm font-semibold">
+                  Module {next.moduleNumber} opens{" "}
+                  {next.opensAt ? dateLabel(next.opensAt) : "soon"}
+                </span>
+              </span>
+              <Lock size={16} className="shrink-0" />
+            </div>
+          )
+        ) : next && !isCompleted ? (
+          <p className="text-sm text-slate-400 sm:text-right">
+            Submit your answers to unlock the next module.
+          </p>
+        ) : null}
+      </div>
+    </nav>
+  );
 }
 
 async function submitWorkbookAction(formData: FormData) {
@@ -106,6 +200,12 @@ export default async function WorkbookModulePage({
       source: "dashboard_workbook",
     },
   });
+
+  const navigation = await getWorkbookModuleNavigation(
+    data.program.id,
+    data.module.id,
+    member.id,
+  );
 
   const answersByQuestionId = new Map(
     data.answers.map((answer) => [answer.questionId, answer.answer]),
@@ -271,6 +371,12 @@ export default async function WorkbookModulePage({
                 </form>
               </CardContent>
             </Card>
+
+            <ModuleNavigation
+              previous={navigation.previous}
+              next={navigation.next}
+              isCompleted={Boolean(data.submission)}
+            />
           </article>
 
           <aside className="space-y-6">
