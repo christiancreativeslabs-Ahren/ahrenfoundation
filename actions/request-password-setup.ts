@@ -23,7 +23,7 @@ export async function requestPasswordSetupAction(
     await requestPasswordSetupByEmail(email);
   } catch (error) {
     // Same response either way so the form never reveals who is registered.
-    console.error(
+    // console.error(
       "requestPasswordSetupAction failed",
       error instanceof Error ? error.message : error,
     );

@@ -20,9 +20,21 @@ export type WorkbookModuleDefinition = {
   action: string;
   questions: string[];
 
+  // Phases: modules without a phaseNumber belong to Phase 1, and are
+  // shown with their own moduleNumber.
+  phaseNumber?: number;
+  /** The number shown to members inside the phase (Phase 2 → Module 1, 2, 3…). */
+  phaseModuleNumber?: number;
+  /** Show the Key Scriptures before the opening paragraphs. */
+  scripturesFirst?: boolean;
+  /** Keep reflection/focus out of the reading page (they still feed cards and the database). */
+  hideReflectionAndFocus?: boolean;
+
   // New rich content fields
   bodySections?: BodySection[];
   thisWeeksActions?: {
+    /** Heading above the actions. Defaults to "This Week's Creative Growth Actions". */
+    title?: string;
     intro: string;
     items: string[];
   };
@@ -45,6 +57,8 @@ export type BodySection = {
   heading?: string;
   paragraphs?: string[];
   bullets?: string[];
+  /** Render the bullets as a numbered list. */
+  numbered?: boolean;
   closing?: string;
   table?: {
     headers: string[];
@@ -52,13 +66,668 @@ export type BodySection = {
   };
 };
 
+/** An introduction or closing page shown between phases. */
+export type WorkbookPhasePageDefinition = {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  sections: BodySection[];
+};
+
+export type WorkbookPhaseDefinition = {
+  phaseNumber: number;
+  title: string;
+  subtitle?: string;
+  /**
+   * "schedule": each module opens on its delivery date and is emailed.
+   * "sequential": each module opens as soon as the previous one is
+   * submitted, inside the app only (no emails).
+   */
+  unlockMode: "schedule" | "sequential";
+  /** Shown before the phase's first module. */
+  introduction?: WorkbookPhasePageDefinition;
+  /** Shown after the phase's last module is submitted. */
+  closing?: WorkbookPhasePageDefinition;
+};
+
 export type WorkbookProgramDefinition = {
   slug: string;
   name: string;
   summary: string;
   startsAfterDays: number;
+  phases: WorkbookPhaseDefinition[];
   modules: WorkbookModuleDefinition[];
 };
+
+// ─────────────────────────────────────────────────────────────
+// PHASES
+// Phase 1: The Creative Disciple (12 modules, released on a schedule, emailed).
+// Phase 2: Christian Creatives Club Masterclass (7 modules, each opens when the
+// previous one is submitted, in the app only). Scripture in Phase 2 is quoted
+// from the NIV, as in the source workbook.
+// To add Phase 3: add a phase below, then add its modules with phaseNumber: 3,
+// phaseModuleNumber 1, 2, 3… and the next free moduleNumber.
+// ─────────────────────────────────────────────────────────────
+
+const PHASE_2_INTRODUCTION: WorkbookPhasePageDefinition = {
+  eyebrow: "Phase 2 · Introduction",
+  title: "Welcome to Our Christian Creatives Club Masterclass",
+  subtitle: "A Masterclass in Faith, Craft & Kingdom Purpose",
+  sections: [
+    {
+      paragraphs: [
+        "In this brief masterclass, we will explore seven creative disciplines from a biblical perspective:",
+      ],
+      bullets: [
+        "Christian Creative Writers — The Ministry of Words",
+        "Christian Creative Technologists — Building the Tabernacle of the Future",
+        "Christian Creative Artists — The Beauty of His Holiness",
+        "Christian Creative Designers — The Pattern of God's Vision",
+        "Christian Creative Digital Storytellers — Telling the Greatest Story Ever Told",
+        "Christian Creative Content Creators — The Power of Intentional Communication",
+        "Christian Creative Entrepreneurs — Kingdom Builders in the Marketplace",
+      ],
+      closing:
+        "Each section will ground you in God’s word, challenge you with reflective questions, and give you a key action step to practice.",
+    },
+    {
+      heading: "How to Gain the Most From This Masterclass",
+      numbered: true,
+      bullets: [
+        "Read slowly. Don't rush.",
+        "Pray in tongues before and silently during each session. Ask the Holy-Spirit to speak to you about your specific discipline.",
+        "Answer the reflective questions honestly. These are for your growth.",
+        "Take the key action steps. Faith without works is dead. Do something with what you learn.",
+        "Bring it back to your club. Share what God is teaching you with your community.",
+      ],
+    },
+    {
+      heading: "A Word Before We Begin",
+      paragraphs: [
+        "Your creativity is not just about self-expression. It is about Kingdom impact. Your skills, gifts, talents, and creativity are not just for your portfolio. They are for God's purposes on earth. And your voice is not just for your audience. It is for the One who gave it to you.",
+        "“For we are God's handiwork, created in Christ Jesus to do good works, which God prepared in advance for us to do.” — Ephesians 2:10 (NIV)",
+        "Now, let's begin this masterclass together.",
+      ],
+    },
+  ],
+};
+
+const PHASE_2_CLOSING: WorkbookPhasePageDefinition = {
+  eyebrow: "Phase 2 · Closing",
+  title: "You Have Reached the End of This Class",
+  subtitle:
+    "But you have only reached the beginning of the next phase of your journey.",
+  sections: [
+    {
+      paragraphs: [
+        "Dear Kingdom Creative,",
+        "You have journeyed through this masterclass. You have studied what God’s word says about your craft. You have responded to the questions. You have taken action steps.",
+        "Now what?",
+      ],
+    },
+    {
+      heading: "Remember the Pattern, we are one body in Christ.",
+      paragraphs: [
+        "Look back at the seven clubs. They are not separate, they are one body. Each club has different gifts, but the same Spirit of God at work.",
+        "Writers need designers. Technologists need storytellers. Artists need entrepreneurs. We need each other.",
+      ],
+    },
+    {
+      heading: "Remember the Purpose: We are God’s Ambassadors here on earth.",
+      paragraphs: [
+        "“Therefore, if anyone is in Christ, the new creation has come: The old has gone, the new is here! All this is from God, who reconciled us to himself through Christ and gave us the ministry of reconciliation: that God was reconciling the world to himself in Christ, not counting people’s sins against them. And he has committed to us the message of reconciliation. We are therefore Christ’s ambassadors, as though God were making his appeal through us. We implore you on Christ’s behalf: Be reconciled to God. God made him who had no sin to be sin for us, so that in him we might become the righteousness of God.” — 2 Corinthians 5:17–21 (NIV)",
+        "Your creativity is not just for you. It is for the One who gave it to you. And it is for the people He intends to reach through you.",
+        "“Whatever you do, work at it with all your heart, as working for the Lord, not for human masters.” — Colossians 3:23 (NIV)",
+        "You matter. Your creativity matters. Your work matters. Your craft matters. Your faithfulness matters.",
+      ],
+    },
+    {
+      heading: "Remember God’s Promise, He is always with you!",
+      paragraphs: [
+        "You will face challenges. You will encounter moments of doubt. You will be tempted to compare yourself, give up, or hide your gifts. But God is with you, to walk with you, work with you, strengthen you, uphold you, uplift you and make His Glory revealed through you.",
+        "“And surely I am with you always, to the very end of the age.” — Matthew 28:20 (NIV)",
+        "“But we have this treasure in jars of clay to show that this all-surpassing power is from God and not from us.” — 2 Corinthians 4:7 (NIV)",
+      ],
+    },
+    {
+      heading: "The Master's Call",
+      paragraphs: [
+        "“Therefore go and make disciples of all nations...” — Matthew 28:19 (NIV)",
+      ],
+    },
+    {
+      heading: "Your Next Step",
+      numbered: true,
+      bullets: [
+        "Join a club with our community. Find your people. Network with them. Share your journey. Collaborate with them.",
+        "Attend the bi-weekly meetups. Stay connected. Encourage others.",
+        "Be intentional about your growth. Complete your modules. Attend our workshops. Tell your friends about our community.",
+        "Contribute to your club's project. Build something together.",
+        "Keep your eyes on Jesus Christ. He is the Author and Finisher of your faith.",
+      ],
+    },
+    {
+      heading: "Our Heartfelt Prayer for You",
+      paragraphs: [
+        "May the Lord bless you and keep you.",
+        "May He make His face shine upon you and be gracious to you.",
+        "May He give you the Spirit of wisdom and revelation, open the eyes of your heart, and reveal to you the hope of His calling and the greatness of His power toward you.",
+        "We pray that you would be strengthened with power through His Spirit in your inner being, rooted and grounded in love, and filled with the fullness of God. May you be filled with the knowledge of His will through all spiritual wisdom and understanding, so that you may live a fruitful life and endure with patience.",
+        "May the Lord give you fresh ideas, clear vision, and the courage to create.",
+        "And may the work of your hands be a blessing to your generation.",
+      ],
+    },
+    {
+      heading: "Scripture References Behind This Prayer",
+      bullets: [
+        "Numbers 6:24–26 — “The Lord bless you and keep you...”",
+        "Ephesians 1:17–19 — “Spirit of wisdom and revelation... eyes of your heart... hope of His calling... greatness of His power”",
+        "Ephesians 3:16–19 — “Strengthened with power through His Spirit... rooted and grounded in love... filled with the fullness of God”",
+        "Colossians 1:9–11 — “Knowledge of His will through spiritual wisdom and understanding... fruitful life... patient endurance”",
+        "Psalm 90:17 — “Establish the work of our hands”",
+      ],
+    },
+    {
+      paragraphs: [
+        "Now go and build.",
+        "Faith. Tech. Creativity. Purpose.",
+        "Ahren Foundation.",
+      ],
+    },
+  ],
+};
+
+export const WORKBOOK_PHASES: WorkbookPhaseDefinition[] = [
+  {
+    phaseNumber: 1,
+    title: "The Creative Disciple",
+    subtitle: "Christian Creativity Masterclass",
+    unlockMode: "schedule",
+  },
+  {
+    phaseNumber: 2,
+    title: "Christian Creatives Club Masterclass",
+    subtitle: "A Masterclass in Faith, Craft & Kingdom Purpose",
+    unlockMode: "sequential",
+    introduction: PHASE_2_INTRODUCTION,
+    closing: PHASE_2_CLOSING,
+  },
+];
+
+// Shared settings for Phase 2 modules. They are never emailed, so the
+// schedule fields only satisfy the database; unlocking is by completion.
+const PHASE_2_MODULE_DEFAULTS = {
+  phaseNumber: 2,
+  weekNumber: 7,
+  sendOffsetDays: 42,
+  sendDayLabel: "Monday" as const,
+  scripturesFirst: true,
+  hideReflectionAndFocus: true,
+};
+
+const PHASE_2_MODULES: WorkbookModuleDefinition[] = [
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-1",
+    moduleNumber: 13,
+    phaseModuleNumber: 1,
+    title: "Christian Creative Writers Club",
+    subtitle: "The Ministry of Words",
+    subject:
+      "Christian Creatives Club Masterclass - Module 1: Christian Creative Writers Club",
+    previewText: "The Ministry of Words: write with excellence, truth and purpose.",
+    scriptures: [
+      {
+        text: "The Sovereign Lord has given me a well-instructed tongue, to know the word that sustains the weary. He wakens me morning by morning, wakens my ear to listen like one being instructed.",
+        reference: "Isaiah 50:4 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "Words are powerful. God created the universe with words. He spoke, and light came into being. He spoke, and the stars were formed. He spoke, and the earth took shape. And He has given you the ability to write words that can shape hearts, inspire hope, and reveal truth.",
+      "In the Scriptures, writers were essential to God's plan. Moses wrote the Law. David wrote the Psalms. Luke carefully investigated and wrote his Gospel. Paul wrote letters that still transform lives today. Each of them used their gift to serve God's purposes.",
+      "But writing is not just about information, it is about transformation. When you write, you have the opportunity to speak into someone's life, to challenge their thinking, to comfort their heart, and to point them to Jesus. Your words can outlive you.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Writing",
+        bullets: [
+          "Your words can give life: “The tongue has the power of life and death.” (Proverbs 18:21, NIV)",
+          "Write with clarity and purpose: “Write down the revelation and make it plain on tablets so that a herald may run with it.” (Habakkuk 2:2, NIV)",
+          "Your words can sustain the weary: Isaiah 50:4 reminds us that God gives us words to encourage others.",
+          "Write with integrity: “Let your conversation be always full of grace, seasoned with salt.” (Colossians 4:6, NIV)",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Write consistently. Even ten minutes a day will sharpen your voice and discipline.",
+          "Study the craft. Read widely, study great writers, and learn how to structure ideas clearly.",
+          "Seek honest feedback. Share your work with trusted believers who can help you improve.",
+          "Write with purpose. Ask God to give you words that comfort, challenge, and point people to Him.",
+          "Develop your unique voice. Don’t imitate others endlessly, learn from them, then write as the person God made you to be.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Write one inspiring piece this week, a devotional, an article, a poem, or an encouraging note. Share it on your social media platform and also with someone in your club.",
+      ],
+    },
+    action:
+      "Write one inspiring piece this week, a devotional, an article, a poem, or an encouraging note. Share it on your social media platform and also with someone in your club.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Writer. Your words are not just for self-expression, they are for Kingdom impact. Write with excellence. Write with truth. Write to glorify God.",
+    },
+    reflection:
+      "You are a Christian Creative Writer. Your words are not just for self-expression, they are for Kingdom impact.",
+    focus:
+      "Words are powerful. Write with excellence, truth and purpose — words that comfort, challenge and point people to Jesus.",
+    questions: [
+      "What is one piece of writing you believe God has placed in your heart to write, and what is stopping you from starting it?",
+      "How can your words bring life to someone who is weary or discouraged this week?",
+      "In what ways can you use your writing to point people to Jesus rather than to yourself?",
+    ],
+  },
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-2",
+    moduleNumber: 14,
+    phaseModuleNumber: 2,
+    title: "Christian Creative Technologists Club",
+    subtitle: "Building the Tabernacle of the Future",
+    subject:
+      "Christian Creatives Club Masterclass - Module 2: Christian Creative Technologists Club",
+    previewText:
+      "Building the Tabernacle of the Future: God equips those He calls to build.",
+    scriptures: [
+      {
+        text: "And He has filled him with the Spirit of God, with wisdom, with understanding, with knowledge and with all kinds of skills—to make artistic designs for work in gold, silver and bronze, to cut and set stones, to work in wood and to engage in all kinds of artistic crafts.",
+        reference: "Exodus 35:31–33 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "God is a builder. He built the heavens and the earth. He gave Noah instructions to build an ark. He gave Bezalel and Oholiab the skills to build the tabernacle—a place where His presence would dwell among His people. Technology is simply another way we build today.",
+      "Whether you are writing code, developing apps, designing systems, or working with data, you are a builder. And God cares deeply about what you build.",
+      "Notice something important about Bezalel. God did not just give him the project, He filled him with the Spirit of God, with wisdom, understanding, knowledge, and skill. God equips those He calls. If God has called you to build with technology, He has also given you the wisdom and skill to do it.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Work",
+        bullets: [
+          "You are filled with God's Spirit for this work: Just as Bezalel was filled with the Spirit for craftsmanship, God has equipped you with wisdom, understanding, and skill for your work.",
+          "Build with excellence: “Whatever you do, work at it with all your heart, as working for the Lord.” (Colossians 3:23, NIV)",
+          "Your work has a purpose: “For we are God's handiwork, created in Christ Jesus to do good works.” (Ephesians 2:10, NIV)",
+          "Build to serve: “Each of you should use whatever gift you have received to serve others.” (1 Peter 4:10, NIV)",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Build real projects. Skills grow fastest when you apply them to real problems.",
+          "Keep learning. Technology moves fast, stay curious and keep upgrading your skills.",
+          "Learn from others. Study good code, good systems, and good product thinking.",
+          "Practice problem-solving. Ask what problems around you need a technological solution.",
+          "Build with excellence. Write clean, thoughtful work that you would be proud to offer to God.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Start (or complete) one small project this week that solves a real problem for someone around you, no matter how simple it is.",
+      ],
+    },
+    action:
+      "Start (or complete) one small project this week that solves a real problem for someone around you, no matter how simple it is.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Technologist. You are not just building code or systems, you are building something that can serve God's people and reveal His goodness to a watching world.",
+    },
+    reflection:
+      "You are a Christian Creative Technologist. You are building something that can serve God's people and reveal His goodness.",
+    focus:
+      "God is a builder, and He equips those He calls. Build with excellence, keep learning, and build to serve.",
+    questions: [
+      "What technology skill do you sense God is calling you to develop more deeply this year?",
+      "How can you use your technical skills to serve someone in your community who has a real need?",
+      "What would it look like to build something that honors God and serves people at the same time?",
+    ],
+  },
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-3",
+    moduleNumber: 15,
+    phaseModuleNumber: 3,
+    title: "Christian Creative Artists Club",
+    subtitle: "The Beauty of His Holiness",
+    subject:
+      "Christian Creatives Club Masterclass - Module 3: Christian Creative Artists Club",
+    previewText:
+      "The Beauty of His Holiness: art that points to the God who made you.",
+    scriptures: [
+      {
+        text: "One thing I ask from the Lord, this only do I seek: that I may dwell in the house of the Lord all the days of my life, to gaze on the beauty of the Lord and to seek him in his temple.",
+        reference: "Psalm 27:4 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "God is beauty. He is the Creator of all that is beautiful, the colors of the sunset, the intricate detail of a flower, the beauty of a human face. And when you create beauty, you reflect something of the One who made you.",
+      "In the Bible, artists were commissioned to create beauty for God's house. Bezalel carved intricate designs. David designed the plans for the temple. Artists were essential in worship.",
+      "But art is not just about beauty for its own sake. Art can carry meaning, speak to the heart, and reveal truth. When you create with intention, your art can become a vehicle for God's message to the world.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Art",
+        bullets: [
+          "God values beauty: The tabernacle was filled with artistic designs, colors, patterns, metals, and precious stones.",
+          "You are a reflection of His beauty: When you create beauty, you reveal something of God's nature to a world that desperately needs it.",
+          "Create with excellence: The craftsmen of the Bible were filled with the Spirit for their work. You are called to do the same.",
+          "Create for His glory: “So whether you eat or drink or whatever you do, do it all for the glory of God.” (1 Corinthians 10:31, NIV)",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Practice consistently. Art improves through repetition and patience.",
+          "Study beauty. Observe color, form, composition, and detail in the world around you.",
+          "Create with intention. Ask what your art is saying, not just how it looks.",
+          "Share your work. Let trusted people speak into your art and help you grow.",
+          "Use your art as worship. Offer your creative process to God as an act of devotion.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Create one piece of art this week that represents something you are grateful to God for, and share it with your club.",
+      ],
+    },
+    action:
+      "Create one piece of art this week that represents something you are grateful to God for, and share it with your club.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Artist. Your art is not just for your own fulfillment, it is a vehicle for beauty that points to the God who made you.",
+    },
+    reflection:
+      "You are a Christian Creative Artist. Your art is a vehicle for beauty that points to the God who made you.",
+    focus:
+      "God is beauty. Create with intention and excellence, and offer your art to God as worship.",
+    questions: [
+      "How can your art reflect the beauty of God to someone who does not know Him?",
+      "What is one piece of work you have been afraid to share, and what would it look like to release it?",
+      "How can you use your art to worship God more deeply in this season?",
+    ],
+  },
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-4",
+    moduleNumber: 16,
+    phaseModuleNumber: 4,
+    title: "Christian Creative Designers Club",
+    subtitle: "The Pattern of God's Vision",
+    subject:
+      "Christian Creatives Club Masterclass - Module 4: Christian Creative Designers Club",
+    previewText:
+      "The Pattern of God's Vision: design with care, precision and intentionality.",
+    scriptures: [
+      {
+        text: "Make the tabernacle with ten curtains of finely twisted linen and blue, purple and scarlet yarn, with cherubim woven into them by a skilled worker.",
+        reference: "Exodus 26:1 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "God is a designer. He gave detailed blueprints for the tabernacle, the ark, and the temple. He cares about patterns, colors, symbols, and structure. When you design, you reflect God's design nature.",
+      "Design is about making things functional, beautiful, and purposeful. Whether you design logos, interfaces, graphics, or spaces, your work has the potential to bring clarity, order, and beauty to the world.",
+      "Notice how God instructed Moses to build the tabernacle: “See that you make them according to the pattern shown to you on the mountain.” (Exodus 25:40, NIV) God does not just want things built, He wants them built with care, precision, and intentionality. That is the heart of good design.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Designs",
+        bullets: [
+          "God gave patterns to His people: The tabernacle and temple were designed with precision and purpose.",
+          "Design serves a function: Every detail in God's house serves a purpose to glorify Him and to serve His people.",
+          "You are a designer by God's design: Your eye for beauty, creativity, excellence and order is a gift from God.",
+          "Design with excellence: Good design is an act of worship when done for His glory.",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Design with intention. Every design should communicate something meaningful.",
+          "Study good design. Learn from great designers, interfaces, brands, and spaces.",
+          "Seek feedback. Design grows through critique and iteration.",
+          "Learn your tools deeply. Master the software and techniques you use.",
+          "Serve people through design. Good design can help a business, church, or ministry communicate clearly.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Redesign one thing this week - a logo, a slide, a social media post and intentionally make it better than it was before.",
+      ],
+    },
+    action:
+      "Redesign one thing this week - a logo, a slide, a social media post and intentionally make it better than it was before.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Designer. Your work is not just about aesthetics, it is about serving people and bringing order and beauty to the world.",
+    },
+    reflection:
+      "You are a Christian Creative Designer. Your work is about serving people and bringing order and beauty to the world.",
+    focus:
+      "God is a designer. Design with care, precision and intentionality, and serve people through your work.",
+    questions: [
+      "How can your designs help people understand a truth or message more clearly?",
+      "What is one design project you have been hesitant to begin, and what is holding you back?",
+      "How can you use your design skills to serve someone outside of your usual circle?",
+    ],
+  },
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-5",
+    moduleNumber: 17,
+    phaseModuleNumber: 5,
+    title: "Christian Creative Digital Storytellers Club (Media)",
+    subtitle: "Telling the Greatest Story Ever Told",
+    subject:
+      "Christian Creatives Club Masterclass - Module 5: Christian Creative Digital Storytellers Club",
+    previewText:
+      "Telling the Greatest Story Ever Told: media that reveals God's love.",
+    scriptures: [
+      {
+        text: "Jesus did many other things as well. If every one of them were written down, I suppose that even the whole world would not have room for the books that would be written.",
+        reference: "John 21:25 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "God is the greatest storyteller. The Bible is the story of His love, His redemption, and His faithfulness. And when you tell stories through media, video, audio, photography, or film you reflect God's storytelling nature.",
+      "Jesus, in His time on earth, used stories more than anything else to teach truth. He spoke in parables. He painted pictures with words. And now, through the media, we can carry that tradition forward in powerful, modern ways.",
+      "Media is one of the most powerful tools in the world today. A single video can reach millions. A photograph can capture a moment and move a heart. A podcast can carry a message across continents. You are not just making media, you are shaping culture.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Media",
+        bullets: [
+          "Stories have power: Jesus used stories to reveal truth to His disciples and crowds.",
+          "You can tell the Story through media: Every video, photo, and podcast has the power to carry a message.",
+          "Your work can reach people no other medium can: Media is one of the most powerful tools for communication today.",
+          "Tell the truth in love: “Speaking the truth in love...” (Ephesians 4:15, NIV)",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Tell stories with purpose. Ask what message your media is carrying.",
+          "Study storytelling. Learn structure, pacing, emotion, and clarity.",
+          "Practice consistently. Make short videos, take photos, record audio, keep creating.",
+          "Learn your tools. Grow in editing, lighting, sound, and production.",
+          "Use the media to serve. Document what God is doing and share hope with others.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Create one short video, photo story, or audio piece this week that shares a message of hope, and share it with your club.",
+      ],
+    },
+    action:
+      "Create one short video, photo story, or audio piece this week that shares a message of hope, and share it with your club.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Digital Storyteller. You are not just making videos or taking photos, you are telling a story that can reveal God's love to the world.",
+    },
+    reflection:
+      "You are a Christian Creative Digital Storyteller. You are telling a story that can reveal God's love to the world.",
+    focus:
+      "God is the greatest storyteller. Tell stories with purpose, grow in your craft, and use media to share hope.",
+    questions: [
+      "What story do you believe God has placed in your heart to tell through media?",
+      "How can your media work encourage someone who is struggling right now?",
+      "In what ways can you use your storytelling to point people to Jesus?",
+    ],
+  },
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-6",
+    moduleNumber: 18,
+    phaseModuleNumber: 6,
+    title: "Christian Creative Content Creators Club",
+    subtitle: "The Power of Intentional Communication",
+    subject:
+      "Christian Creatives Club Masterclass - Module 6: Christian Creative Content Creators Club",
+    previewText:
+      "The Power of Intentional Communication: use your platform to speak life.",
+    scriptures: [
+      {
+        text: "Let your conversation be always full of grace, seasoned with salt, so that you may know how to answer everyone.",
+        reference: "Colossians 4:6 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "Content is communication. Every day, we communicate through text, video, social media, and more. And God cares about what we communicate and how we communicate it.",
+      "As a Christian content creator, you have the opportunity to shape conversations, influence minds, and point hearts toward truth. You can use your platform, whether it is large or small, to share messages of hope, grace, and truth of God’s word.",
+      "Content creation is not just about growing followers or gaining popularity, it is about building influence for the Kingdom of God. It is about using the platforms God has given you to speak life into a world that desperately needs it.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Content",
+        bullets: [
+          "Speak with grace: Content should be filled with grace and seasoned with salt.",
+          "Be intentional: “Let your conversation be always full of grace...” (Colossians 4:6)",
+          "Your platform is a pulpit: Not a place for self-promotion, but a place for truth and grace.",
+          "Speak life: “The tongue has the power of life and death.” (Proverbs 18:21, NIV)",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Create with intention. Every post, video, or article should add value.",
+          "Study communication. Learn clarity, structure, storytelling, and audience awareness.",
+          "Stay consistent. Growth comes from showing up regularly with useful and valuable content.",
+          "Be authentic. People are drawn to truth and consistency.",
+          "Use your platform to serve God’s purposes not just to build followership. Speak life, share hope, and point people to Jesus Christ.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Post one piece of content this week that intentionally encourages or teaches someone, and pay attention to how people respond.",
+      ],
+    },
+    action:
+      "Post one piece of content this week that intentionally encourages or teaches someone, and pay attention to how people respond.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Content Creator. Your words, images, and videos have power. Use them to speak life, truth, and hope.",
+    },
+    reflection:
+      "You are a Christian Creative Content Creator. Your words, images, and videos have power. Use them to speak life, truth, and hope.",
+    focus:
+      "Content is communication. Create with intention, speak with grace, and use your platform to build influence for the Kingdom.",
+    questions: [
+      "What message do you believe God wants you to share with your audience?",
+      "How can your content help someone grow closer to God?",
+      "What is one habit you need to change in how you create or share content?",
+    ],
+  },
+  {
+    ...PHASE_2_MODULE_DEFAULTS,
+    moduleKey: "phase-2-module-7",
+    moduleNumber: 19,
+    phaseModuleNumber: 7,
+    title: "Christian Creative Entrepreneurs Club",
+    subtitle: "Kingdom Builders in the Marketplace",
+    subject:
+      "Christian Creatives Club Masterclass - Module 7: Christian Creative Entrepreneurs Club",
+    previewText:
+      "Kingdom Builders in the Marketplace: business as mission, service and stewardship.",
+    scriptures: [
+      {
+        text: "Whatever you do, work at it with all your heart, as working for the Lord, not for human masters, since you know that you will receive an inheritance from the Lord as a reward. It is the Lord Christ you are serving.",
+        reference: "Colossians 3:23–24 (NIV)",
+      },
+    ],
+    openingCopy: [
+      "God is an entrepreneur. He builds, creates, and innovates. He provided businesses for women in Scripture. He gave Solomon wisdom for business. And He has given you the ability to build and grow businesses that can be a blessing to the world.",
+      "Business is a form of creativity. It is about identifying problems, creating solutions, and serving people. When done with integrity and faith, business can be a form of Kingdom work.",
+      "See the parable of the talents (Matthew 25:14–30). The master gave his servants resources and expected them to put them to work. Similarly, God has given you talents, skills, and ideas and He expects you to invest them, grow them, and multiply them for His glory.",
+    ],
+    bodySections: [
+      {
+        heading: "What God Says About Your Business",
+        bullets: [
+          "Your business is a form of worship: Work as unto the Lord.",
+          "Integrity is essential: “Whoever walks in integrity walks securely.” (Proverbs 10:9, NIV)",
+          "Your Business should be a blessing to others: “Blessed are those who bless others.” (Genesis 12:3, NIV)",
+          "Stewardship matters: The parable of the talents teaches us that faithfulness with what we have leads to greater responsibility.",
+        ],
+      },
+      {
+        heading: "How You Can Grow in Your Craft",
+        bullets: [
+          "Think like a builder. Look for problems you can solve and value you can create.",
+          "Learn business fundamentals. Grow in finance, marketing, sales, and stewardship.",
+          "Start small. Take one practical step toward the business idea God has placed in your heart.",
+          "Serve people well. Your business grows when it genuinely blesses others.",
+          "Be generous. Let your success become a blessing to others.",
+        ],
+      },
+    ],
+    thisWeeksActions: {
+      title: "Key Action",
+      intro: "",
+      items: [
+        "Write down one business idea or improvement you have been postponing, and take one practical step toward it this week.",
+      ],
+    },
+    action:
+      "Write down one business idea or improvement you have been postponing, and take one practical step toward it this week.",
+    finalWord: {
+      title: "Your Call",
+      text: "You are a Christian Creative Entrepreneur. Your business is not just about money, it is about mission. It is about serving others, creating value, and revealing God's goodness.",
+    },
+    reflection:
+      "You are a Christian Creative Entrepreneur. Your business is about mission: serving others, creating value, and revealing God's goodness.",
+    focus:
+      "Business is a form of creativity. Build with integrity, serve people well, and steward your talents for God's glory.",
+    questions: [
+      "How can your business or business idea serve people in a way that honors God?",
+      "What is one area of your business where you need to trust God more?",
+      "How can you use your success to bless others and advance God's Kingdom?",
+    ],
+  },
+];
 
 export const AHREN_WORKBOOK_PROGRAM: WorkbookProgramDefinition = {
   slug: "christian-creativity-masterclass",
@@ -66,6 +735,7 @@ export const AHREN_WORKBOOK_PROGRAM: WorkbookProgramDefinition = {
   summary:
     "A flexible Workbook journey for Christian creatives to discover identity, partner with the Holy Spirit, build character, and align their skills with God's purpose.",
   startsAfterDays: 7,
+  phases: WORKBOOK_PHASES,
   modules: [
     // ─────────────────────────────────────────────────────────────
     // FOUNDATION
@@ -2397,6 +3067,9 @@ export const AHREN_WORKBOOK_PROGRAM: WorkbookProgramDefinition = {
         text: "That's it for this Masterclass Program on becoming a Creative Disciple of Jesus Christ. You have completed the journey. But this is not the end — it is the beginning. Now go. Position yourself. Solve problems. Build wealth. Reveal Jesus Christ. And never be ashamed of the One who gave you your gifts, creativity, skills and resources. You were created to create. Now go create something for the glory of God.",
       },
     },
+
+    // Phase 2: Christian Creatives Club Masterclass
+    ...PHASE_2_MODULES,
   ],
 };
 
@@ -2511,4 +3184,32 @@ export function getModuleDefinition(moduleKey: string) {
   return AHREN_WORKBOOK_PROGRAM.modules.find(
     (module) => module.moduleKey === moduleKey,
   );
+}
+
+export function getWorkbookPhase(phaseNumber: number) {
+  return AHREN_WORKBOOK_PROGRAM.phases.find(
+    (phase) => phase.phaseNumber === phaseNumber,
+  );
+}
+
+/**
+ * Which phase a module belongs to and the number members see for it.
+ * Modules not defined here (e.g. imported by an admin) count as Phase 1.
+ */
+export function getModulePhaseInfo(moduleKey: string, moduleNumber = 0) {
+  const definition = getModuleDefinition(moduleKey);
+  const phaseNumber = definition?.phaseNumber ?? 1;
+  const phase = getWorkbookPhase(phaseNumber);
+
+  return {
+    phaseNumber,
+    phaseModuleNumber:
+      definition?.phaseModuleNumber ?? definition?.moduleNumber ?? moduleNumber,
+    unlockMode: phase?.unlockMode ?? "schedule",
+  } as const;
+}
+
+/** True for modules that open on completion and are never emailed. */
+export function isSequentialModuleKey(moduleKey: string) {
+  return getModulePhaseInfo(moduleKey).unlockMode === "sequential";
 }

@@ -59,10 +59,10 @@ async function ensureAdminAuthUser() {
       email: signupResult.user.email,
     };
 
-    console.log(`Admin auth user created with Better Auth: ${user.email}`);
+    // console.log(`Admin auth user created with Better Auth: ${user.email}`);
   } else {
-    console.log(`Admin auth user already exists: ${user.email}`);
-    console.log(
+    // console.log(`Admin auth user already exists: ${user.email}`);
+    // console.log(
       "Existing password was not changed because this seed follows the HOTR signUpEmail pattern."
     );
   }
@@ -79,19 +79,19 @@ async function ensureAdminAuthUser() {
     .where(eq(users.id, user.id));
 
   if (!adminEmailsIncludesSeedUser()) {
-    console.warn(
+    // console.warn(
       `ADMIN_EMAILS does not include ${ADMIN_EMAIL}. Add it before logging into /admin.`
     );
   }
 
   if (!process.env.ADMIN_SEED_PASSWORD) {
-    console.warn(
+    // console.warn(
       `Using development fallback password: ${DEV_FALLBACK_PASSWORD}`
     );
   }
 }
 
 ensureAdminAuthUser().catch((error) => {
-  console.error("Fatal error while seeding admin auth user:", error);
+  // console.error("Fatal error while seeding admin auth user:", error);
   process.exit(1);
 });

@@ -97,7 +97,7 @@ export async function createResourceAction(
 
     return { ok: true, message: "Resource created." };
   } catch (err) {
-    console.error("createResourceAction failed", err);
+    // console.error("createResourceAction failed", err);
     return {
       ok: false,
       message:

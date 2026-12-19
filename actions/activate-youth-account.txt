@@ -70,7 +70,7 @@ export async function activateYouthAccountAction(
           },
         });
       } catch (signUpErr) {
-        console.error("activateYouth signUpEmail failed", signUpErr);
+        // console.error("activateYouth signUpEmail failed", signUpErr);
         // May already exist in auth — fall through and re-query
       }
 
@@ -123,7 +123,7 @@ export async function activateYouthAccountAction(
         },
       });
     } catch (err) {
-      console.error(
+      // console.error(
         "activateYouth requestPasswordReset failed, trying forgetPassword",
         err,
       );
@@ -136,13 +136,13 @@ export async function activateYouthAccountAction(
       //     },
       //   });
       // } catch (err2) {
-      //   console.error("activateYouth forgetPassword failed", err2);
+      //   // console.error("activateYouth forgetPassword failed", err2);
       // }
     }
 
     return { ok: true, message: genericSuccess };
   } catch (error) {
-    console.error("activateYouthAccountAction failed", error);
+    // console.error("activateYouthAccountAction failed", error);
     return {
       ok: false,
       message: "Something went wrong. Please try again shortly.",

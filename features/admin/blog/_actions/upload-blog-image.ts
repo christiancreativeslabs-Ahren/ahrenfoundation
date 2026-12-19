@@ -21,7 +21,7 @@ export async function uploadBlogImageAction(formData: FormData) {
     const uploaded = await uploadBlogImage(file);
     return { ok: true as const, url: uploaded.url };
   } catch (err) {
-    console.error("uploadBlogImageAction failed", err);
+    // console.error("uploadBlogImageAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Upload failed.",

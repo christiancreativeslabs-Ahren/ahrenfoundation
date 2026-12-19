@@ -47,7 +47,7 @@ export async function deleteResourceAction(
       try {
         await del(pathname);
       } catch (err) {
-        console.error("Failed to delete blob:", pathname, err);
+        // console.error("Failed to delete blob:", pathname, err);
       }
     }
 
@@ -58,7 +58,7 @@ export async function deleteResourceAction(
     revalidatePath("/admin/resources");
     return { ok: true, message: "Resource deleted." };
   } catch (err) {
-    console.error("deleteResourceAction failed", err);
+    // console.error("deleteResourceAction failed", err);
     return {
       ok: false,
       message:
@@ -98,7 +98,7 @@ export async function setResourcePublishedAction(
       message: isPublished ? "Resource published." : "Resource unpublished.",
     };
   } catch (err) {
-    console.error("setResourcePublishedAction failed", err);
+    // console.error("setResourcePublishedAction failed", err);
     return {
       ok: false,
       message:

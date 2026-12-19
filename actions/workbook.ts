@@ -21,6 +21,7 @@ import {
   parseWorkbookImportDefinition,
   upsertWorkbookFromDefinition,
 } from "@/lib/workbook";
+import { isSequentialModuleKey } from "@/lib/workbook/content";
 import {
   recordEngagementEvent,
   syncMemberWorkbookDeliveries,
@@ -262,7 +263,9 @@ export async function submitWorkbookModuleAnswers(
 
     const moduleData = await getWorkbookModulePageData(moduleId, member.id);
     if (!moduleData) {
-      throw new Error("Workbook module not found.");
+      throw new Error(
+        "This Workbook module is not open yet. Finish the previous module first.",
+      );
     }
 
     const answers = moduleData.questions.map((question) => {
@@ -294,7 +297,12 @@ export async function submitWorkbookModuleAnswers(
       throw new Error("Workbook delivery was not found for this module.");
     }
 
-    if (delivery.scheduledFor > new Date()) {
+    // Phase 2+ modules open when the previous module is submitted, not by
+    // date; getWorkbookModulePageData above has already checked that.
+    if (
+      !isSequentialModuleKey(moduleData.module.moduleKey) &&
+      delivery.scheduledFor > new Date()
+    ) {
       throw new Error("This Workbook module is not open yet.");
     }
 

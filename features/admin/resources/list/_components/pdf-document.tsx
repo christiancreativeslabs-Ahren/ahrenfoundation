@@ -11,7 +11,7 @@ export function PdfDocument({ fileUrl, title }: PdfDocumentProps) {
   const [loaded, setLoaded] = useState(false);
   // const pdfUrl = `${fileUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`;
 
-  // console.log("pdfUrl", pdfUrl);
+  // // console.log("pdfUrl", pdfUrl);
 
   return (
     <div className="relative h-screen w-full">

@@ -108,7 +108,7 @@ export async function saveBlogPostAction(
     revalidatePath("/admin/blog");
     return { ok: true, message: "Post created.", postId: row.id };
   } catch (err) {
-    console.error("saveBlogPostAction failed", err);
+    // console.error("saveBlogPostAction failed", err);
     return {
       ok: false,
       message: err instanceof Error ? err.message : "Failed to save post.",

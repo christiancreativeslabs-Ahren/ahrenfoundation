@@ -16,8 +16,9 @@ import {
 import { sendEmail } from "@/lib/email";
 import {
   AHREN_WORKBOOK_PROGRAM,
+  isSequentialModuleKey,
   type WorkbookModuleDefinition,
-} from "@/lib/workbook/content_old";
+} from "@/lib/workbook/content";
 import { renderWorkbookModuleEmail } from "@/lib/workbook/email-renderer";
 import { moduleDefinitionFromPayload } from "@/lib/workbook/email-shared";
 import {
@@ -52,6 +53,15 @@ function addDays(date: Date, days: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+/**
+ * Modules that open on completion (Phase 2+) are read in the app only.
+ * "in_app" keeps them out of the delivery job, which only emails
+ * deliveries with status "scheduled".
+ */
+function initialDeliveryStatus(moduleKey: string) {
+  return isSequentialModuleKey(moduleKey) ? "in_app" : "scheduled";
 }
 
 function getAhrenCohortStartDate() {
@@ -320,7 +330,7 @@ export async function enrollMemberInWorkbookProgram(
         programMemberId,
         recipientEmail: member.email,
         accessToken: createId(),
-        status: "scheduled",
+        status: initialDeliveryStatus(module.moduleKey),
         scheduledFor: addDays(enrollment.startsAt, module.sendOffsetDays),
         payload: {
           moduleNumber: module.moduleNumber,
@@ -410,7 +420,7 @@ export async function syncMemberWorkbookDeliveries(programMemberId: string) {
           programMemberId,
           recipientEmail: member.email,
           accessToken: createId(),
-          status: "scheduled",
+          status: initialDeliveryStatus(module.moduleKey),
           scheduledFor: addDays(enrollment.startsAt, module.sendOffsetDays),
           payload: {
             moduleNumber: module.moduleNumber,

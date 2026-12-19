@@ -118,7 +118,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("export all submissions failed", error);
+    // console.error("export all submissions failed", error);
     return NextResponse.json({ error: "Export failed" }, { status: 500 });
   }
 }

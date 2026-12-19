@@ -61,7 +61,7 @@ export default async function MemberDashboardPage() {
   const isVerified = member.status === "verified_member";
   // member.role == "community" ? true : member.status === "verified_member";
 
-  // console.log({ member });
+  // // console.log({ member });
 
   if (!isVerified) {
     return (

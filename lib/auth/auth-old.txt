@@ -36,7 +36,7 @@ function normalizeEmail(email: string) {
 function loginBlockedError(
   kind: "community" | "program" | "mentor" | "youth" = "program",
 ) {
-  // console.error({ kind });
+  // // console.error({ kind });
   if (kind === "community") {
     return APIError.from("FORBIDDEN", {
       code: "EMAIL_NOT_VERIFIED",
@@ -219,7 +219,7 @@ function createVerifiedAccessPlugin(): BetterAuthPlugin {
             if (!email) return;
 
             const access = await isAllowedToSignIn(email);
-            // console.log({ access });
+            // // console.log({ access });
             if (!access.allowed) {
               throw loginBlockedError(
                 (access.role as "community" | "program" | "mentor" | "youth") ??

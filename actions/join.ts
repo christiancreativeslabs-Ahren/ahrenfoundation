@@ -131,7 +131,7 @@ export async function submitJoinApplication(
         },
       });
     } catch (signUpError) {
-      console.error(
+      // console.error(
         "community signUpEmail failed",
         signUpError instanceof Error ? signUpError.message : signUpError,
       );
@@ -180,7 +180,7 @@ export async function submitJoinApplication(
       );
       emailSent = result.sent;
     } catch (emailError) {
-      console.error(
+      // console.error(
         "Join notification email failed:",
         emailError instanceof Error ? emailError.message : emailError,
       );
@@ -194,7 +194,7 @@ export async function submitJoinApplication(
       emailSent,
     };
   } catch (error) {
-    console.error(
+    // console.error(
       "submitJoinApplication failed",
       error instanceof Error ? error.message : error,
     );

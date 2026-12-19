@@ -35,6 +35,6 @@ export async function deleteBlogBlob(pathname: string | null | undefined) {
   try {
     await del(pathname, { token: publicBlobToken() });
   } catch (err) {
-    console.error("Failed to delete blog blob:", pathname, err);
+    // console.error("Failed to delete blog blob:", pathname, err);
   }
 }

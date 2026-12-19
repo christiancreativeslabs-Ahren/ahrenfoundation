@@ -27,6 +27,6 @@ export async function deleteResourceBlob(pathname: string | null | undefined) {
     await del(pathname);
   } catch (err) {
     // Log but don't fail the whole delete if the blob is already gone
-    console.error("Failed to delete blob:", pathname, err);
+    // console.error("Failed to delete blob:", pathname, err);
   }
 }

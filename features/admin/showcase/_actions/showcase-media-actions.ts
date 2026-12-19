@@ -68,7 +68,7 @@ export async function addShowcaseMediaAction(formData: FormData) {
 
     return { ok: true as const, message: "Media added." };
   } catch (err) {
-    console.error("addShowcaseMediaAction failed", err);
+    // console.error("addShowcaseMediaAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Failed to add media.",
@@ -97,7 +97,7 @@ export async function deleteShowcaseMediaAction(formData: FormData) {
 
     return { ok: true as const, message: "Media removed." };
   } catch (err) {
-    console.error("deleteShowcaseMediaAction failed", err);
+    // console.error("deleteShowcaseMediaAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Failed to delete media.",

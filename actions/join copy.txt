@@ -102,7 +102,7 @@ export async function submitJoinApplication(
           signUpError instanceof Error
             ? signUpError.message
             : "Could not create login account.";
-        console.error("community signUpEmail failed", signUpError);
+        // console.error("community signUpEmail failed", signUpError);
         return {
           ...initialState,
           error: message,
@@ -179,7 +179,7 @@ export async function submitJoinApplication(
         });
         emailSent = result.sent;
       } catch (emailError) {
-        console.error("Community welcome email failed:", emailError);
+        // console.error("Community welcome email failed:", emailError);
       }
 
       return {
@@ -267,7 +267,7 @@ export async function submitJoinApplication(
       });
       emailSent = result.sent;
     } catch (emailError) {
-      console.error("Join email notification failed:", emailError);
+      // console.error("Join email notification failed:", emailError);
     }
 
     return {
@@ -280,7 +280,7 @@ export async function submitJoinApplication(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to save application.";
-    console.error("submitJoinApplication failed", error);
+    // console.error("submitJoinApplication failed", error);
     return { ...initialState, error: message };
   }
 }

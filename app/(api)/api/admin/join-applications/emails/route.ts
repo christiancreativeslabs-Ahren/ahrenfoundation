@@ -7,7 +7,7 @@ export async function GET() {
 
     return NextResponse.json({ emails });
   } catch (error) {
-    console.error("Failed to fetch join application emails:", error);
+    // console.error("Failed to fetch join application emails:", error);
 
     return NextResponse.json(
       { error: "Failed to fetch join application emails" },

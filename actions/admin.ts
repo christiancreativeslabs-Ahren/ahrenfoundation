@@ -1108,7 +1108,7 @@ export async function permanentlyDeleteProgramMemberAction(
     revalidatePath("/admin/join-applications");
     revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
   } catch (error) {
-    console.error("PERMANENT DELETE FAILED:", error);
+    // // console.error("PERMANENT DELETE FAILED:", error);
     return {
       ok: false,
       message:
@@ -1912,7 +1912,7 @@ export async function grantVerifiedStatus(
 //       .where(eq(programMembers.email, email))
 //       .limit(1);
 
-//     console.log("member First", member);
+//     // console.log("member First", member);
 
 //     if (!member) {
 //       // Don’t leak existence
@@ -2101,7 +2101,7 @@ export async function sendProgramMemberLoginLinkAction(
 
 //       const application = applications[0];
 
-//       console.error("=== requestProgramMemberLoginLinkAction ===", {
+//       // console.error("=== requestProgramMemberLoginLinkAction ===", {
 //         email,
 //         lastName,
 //         applications,
@@ -2193,7 +2193,7 @@ export async function sendProgramMemberLoginLinkAction(
 //       await syncJoinApplicationProjection(application.id);
 //     }
 
-//     console.error("=== requestProgramMemberLoginLinkAction ===", {
+//     // console.error("=== requestProgramMemberLoginLinkAction ===", {
 //       email,
 //       lastName,
 //       members,
@@ -2218,7 +2218,7 @@ export async function sendProgramMemberLoginLinkAction(
 //       url: magicLinkUrl,
 //     };
 //   } catch (error) {
-//     console.error("requestProgramMemberLoginLinkAction error:", error);
+//     // console.error("requestProgramMemberLoginLinkAction error:", error);
 //     return {
 //       ok: false,
 //       message: "Could not sign you in. Please try again.",

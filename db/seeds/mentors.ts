@@ -386,7 +386,7 @@ async function upsertMentorRecord(entry: MentorSeedEntry, authUserId: string) {
 }
 
 async function seedMentors() {
-  console.log("🌱 Seeding mentor auth users and mentor records...");
+  // console.log("🌱 Seeding mentor auth users and mentor records...");
 
   let created = 0;
   let updated = 0;
@@ -396,7 +396,7 @@ async function seedMentors() {
     const email = entry.email?.trim();
     if (!email) {
       skipped += 1;
-      console.warn(
+      // console.warn(
         `Skipping ${entry.fullName} because no email address was provided.`
       );
       continue;
@@ -405,7 +405,7 @@ async function seedMentors() {
     const authUser = await ensureAuthUser(entry);
     if (!authUser?.id) {
       skipped += 1;
-      console.warn(
+      // console.warn(
         `Skipping ${entry.fullName} because auth user creation failed.`
       );
       continue;
@@ -419,12 +419,12 @@ async function seedMentors() {
     }
   }
 
-  console.log(
+  // console.log(
     `Mentor seed complete. Created: ${created}, updated: ${updated}, skipped: ${skipped}.`
   );
 }
 
 seedMentors().catch((error) => {
-  console.error("Fatal error while seeding mentors:", error);
+  // console.error("Fatal error while seeding mentors:", error);
   process.exit(1);
 });

@@ -28,9 +28,9 @@ const config = getConfig();
 const main = async () => {
   try {
     await migrate(db, { migrationsFolder: config.out! });
-    console.log(`Migrations complete for ${env} environment`);
+    // console.log(`Migrations complete for ${env} environment`);
   } catch (error) {
-    console.error(`Error during migration for ${env}: `, error);
+    // console.error(`Error during migration for ${env}: `, error);
     process.exit(1);
   }
 };

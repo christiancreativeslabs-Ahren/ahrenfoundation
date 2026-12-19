@@ -140,7 +140,7 @@ async function main() {
         sortOrder: category.sortOrder,
         isActive: true,
       });
-      console.log(`+ category ${category.slug}`);
+      // console.log(`+ category ${category.slug}`);
     } else {
       await db
         .update(showcaseCategories)
@@ -152,7 +152,7 @@ async function main() {
           updatedAt: new Date(),
         })
         .where(eq(showcaseCategories.id, categoryId));
-      console.log(`~ category ${category.slug}`);
+      // console.log(`~ category ${category.slug}`);
     }
 
     for (const sub of category.subcategories) {
@@ -176,7 +176,7 @@ async function main() {
           sortOrder: sub.sortOrder,
           isActive: true,
         });
-        console.log(`  + sub ${category.slug}/${sub.slug}`);
+        // console.log(`  + sub ${category.slug}/${sub.slug}`);
       } else {
         await db
           .update(showcaseSubcategories)
@@ -187,15 +187,15 @@ async function main() {
             updatedAt: new Date(),
           })
           .where(eq(showcaseSubcategories.id, existingSub.id));
-        console.log(`  ~ sub ${category.slug}/${sub.slug}`);
+        // console.log(`  ~ sub ${category.slug}/${sub.slug}`);
       }
     }
   }
 
-  console.log("Showcase taxonomy seed complete.");
+  // console.log("Showcase taxonomy seed complete.");
 }
 
 main().catch((err) => {
-  console.error(err);
+  // console.error(err);
   process.exit(1);
 });

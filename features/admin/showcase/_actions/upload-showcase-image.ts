@@ -26,7 +26,7 @@ export async function uploadShowcaseImageAction(formData: FormData) {
 
     return { ok: true as const, url: blob.url };
   } catch (err) {
-    console.error("uploadShowcaseImageAction failed", err);
+    // console.error("uploadShowcaseImageAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Upload failed.",

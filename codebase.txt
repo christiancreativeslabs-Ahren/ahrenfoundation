@@ -73,7 +73,7 @@ export async function activateYouthAccountAction(
           },
         });
       } catch (signUpErr) {
-        console.error("activateYouth signUpEmail failed", signUpErr);
+        // console.error("activateYouth signUpEmail failed", signUpErr);
         // May already exist in auth — fall through and re-query
       }
 
@@ -126,7 +126,7 @@ export async function activateYouthAccountAction(
         },
       });
     } catch (err) {
-      console.error(
+      // console.error(
         "activateYouth requestPasswordReset failed, trying forgetPassword",
         err,
       );
@@ -139,13 +139,13 @@ export async function activateYouthAccountAction(
       //     },
       //   });
       // } catch (err2) {
-      //   console.error("activateYouth forgetPassword failed", err2);
+      //   // console.error("activateYouth forgetPassword failed", err2);
       // }
     }
 
     return { ok: true, message: genericSuccess };
   } catch (error) {
-    console.error("activateYouthAccountAction failed", error);
+    // console.error("activateYouthAccountAction failed", error);
     return {
       ok: false,
       message: "Something went wrong. Please try again shortly.",
@@ -1265,7 +1265,7 @@ export async function permanentlyDeleteProgramMemberAction(
     revalidatePath("/admin/join-applications");
     revalidatePath(`/admin/join-applications/${member.joinApplicationId}`);
   } catch (error) {
-    console.error("PERMANENT DELETE FAILED:", error);
+    // console.error("PERMANENT DELETE FAILED:", error);
     return {
       ok: false,
       message:
@@ -2069,7 +2069,7 @@ export async function grantVerifiedStatus(
 //       .where(eq(programMembers.email, email))
 //       .limit(1);
 
-//     console.log("member First", member);
+//     // console.log("member First", member);
 
 //     if (!member) {
 //       // Don’t leak existence
@@ -2258,7 +2258,7 @@ export async function sendProgramMemberLoginLinkAction(
 
 //       const application = applications[0];
 
-//       console.error("=== requestProgramMemberLoginLinkAction ===", {
+//       // console.error("=== requestProgramMemberLoginLinkAction ===", {
 //         email,
 //         lastName,
 //         applications,
@@ -2350,7 +2350,7 @@ export async function sendProgramMemberLoginLinkAction(
 //       await syncJoinApplicationProjection(application.id);
 //     }
 
-//     console.error("=== requestProgramMemberLoginLinkAction ===", {
+//     // console.error("=== requestProgramMemberLoginLinkAction ===", {
 //       email,
 //       lastName,
 //       members,
@@ -2375,7 +2375,7 @@ export async function sendProgramMemberLoginLinkAction(
 //       url: magicLinkUrl,
 //     };
 //   } catch (error) {
-//     console.error("requestProgramMemberLoginLinkAction error:", error);
+//     // console.error("requestProgramMemberLoginLinkAction error:", error);
 //     return {
 //       ok: false,
 //       message: "Could not sign you in. Please try again.",
@@ -3135,7 +3135,7 @@ export async function submitJoinApplication(
           signUpError instanceof Error
             ? signUpError.message
             : "Could not create login account.";
-        console.error("community signUpEmail failed", signUpError);
+        // console.error("community signUpEmail failed", signUpError);
         return {
           ...initialState,
           error: message,
@@ -3212,7 +3212,7 @@ export async function submitJoinApplication(
         });
         emailSent = result.sent;
       } catch (emailError) {
-        console.error("Community welcome email failed:", emailError);
+        // console.error("Community welcome email failed:", emailError);
       }
 
       return {
@@ -3300,7 +3300,7 @@ export async function submitJoinApplication(
       });
       emailSent = result.sent;
     } catch (emailError) {
-      console.error("Join email notification failed:", emailError);
+      // console.error("Join email notification failed:", emailError);
     }
 
     return {
@@ -3313,7 +3313,7 @@ export async function submitJoinApplication(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to save application.";
-    console.error("submitJoinApplication failed", error);
+    // console.error("submitJoinApplication failed", error);
     return { ...initialState, error: message };
   }
 }
@@ -3453,7 +3453,7 @@ export async function submitJoinApplication(
         },
       });
     } catch (signUpError) {
-      console.error(
+      // console.error(
         "community signUpEmail failed",
         signUpError instanceof Error ? signUpError.message : signUpError,
       );
@@ -3502,7 +3502,7 @@ export async function submitJoinApplication(
       );
       emailSent = result.sent;
     } catch (emailError) {
-      console.error(
+      // console.error(
         "Join notification email failed:",
         emailError instanceof Error ? emailError.message : emailError,
       );
@@ -3516,7 +3516,7 @@ export async function submitJoinApplication(
       emailSent,
     };
   } catch (error) {
-    console.error(
+    // console.error(
       "submitJoinApplication failed",
       error instanceof Error ? error.message : error,
     );
@@ -3874,7 +3874,7 @@ export async function requestPasswordSetupAction(
     await requestPasswordSetupByEmail(email);
   } catch (error) {
     // Same response either way so the form never reveals who is registered.
-    console.error(
+    // console.error(
       "requestPasswordSetupAction failed",
       error instanceof Error ? error.message : error,
     );
@@ -4674,7 +4674,7 @@ export async function GET() {
 
     return NextResponse.json({ emails });
   } catch (error) {
-    console.error("Failed to fetch join application emails:", error);
+    // console.error("Failed to fetch join application emails:", error);
 
     return NextResponse.json(
       { error: "Failed to fetch join application emails" },
@@ -5097,7 +5097,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error("export submission failed", error);
+    // console.error("export submission failed", error);
     return NextResponse.json({ error: "Export failed" }, { status: 500 });
   }
 }
@@ -5223,7 +5223,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    console.error("export all submissions failed", error);
+    // console.error("export all submissions failed", error);
     return NextResponse.json({ error: "Export failed" }, { status: 500 });
   }
 }
@@ -5275,7 +5275,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       },
       onUploadCompleted: async ({ blob }) => {
         // Optional: you can do post-processing here
-        // console.log("Blob upload completed", blob.url);
+        // // console.log("Blob upload completed", blob.url);
       },
     });
 
@@ -7588,7 +7588,7 @@ async function permanentlyDeleteMemberAction(formData: FormData) {
   );
   if (!result.ok) {
     // This will surface in the server terminal
-    // console.error("Delete action result:", result.message);
+    // // console.error("Delete action result:", result.message);
     // Force the error to be visible in the browser for now
     throw new Error(result.message);
   }
@@ -7745,7 +7745,7 @@ export default async function JoinApplicationDetailPage({
       }))
     : [];
 
-  // console.log("Module deliveries:", detail);
+  // // console.log("Module deliveries:", detail);
 
   return (
     <div className="space-y-6">
@@ -11447,7 +11447,7 @@ export default async function MemberDashboardPage() {
   const isVerified = member.status === "verified_member";
   // member.role == "community" ? true : member.status === "verified_member";
 
-  // console.log({ member });
+  // // console.log({ member });
 
   if (!isVerified) {
     return (
@@ -20741,7 +20741,7 @@ export default async function LoginPage({
   });
 
   if (session?.user) {
-    // console.log("User is already signed in:", session.user);
+    // // console.log("User is already signed in:", session.user);
     // redirect(signedInRedirect);
   }
 
@@ -21162,7 +21162,7 @@ export default async function QuickLoginPage({
   });
 
   if (session?.user) {
-    // console.log("User is already signed in:", session.user);
+    // // console.log("User is already signed in:", session.user);
     // redirect(signedInRedirect);
   }
 
@@ -33420,9 +33420,9 @@ const config = getConfig();
 const main = async () => {
   try {
     await migrate(db, { migrationsFolder: config.out! });
-    console.log(`Migrations complete for ${env} environment`);
+    // console.log(`Migrations complete for ${env} environment`);
   } catch (error) {
-    console.error(`Error during migration for ${env}: `, error);
+    // console.error(`Error during migration for ${env}: `, error);
     process.exit(1);
   }
 };
@@ -58336,10 +58336,10 @@ async function ensureAdminAuthUser() {
       email: signupResult.user.email,
     };
 
-    console.log(`Admin auth user created with Better Auth: ${user.email}`);
+    // console.log(`Admin auth user created with Better Auth: ${user.email}`);
   } else {
-    console.log(`Admin auth user already exists: ${user.email}`);
-    console.log(
+    // console.log(`Admin auth user already exists: ${user.email}`);
+    // console.log(
       "Existing password was not changed because this seed follows the HOTR signUpEmail pattern."
     );
   }
@@ -58356,20 +58356,20 @@ async function ensureAdminAuthUser() {
     .where(eq(users.id, user.id));
 
   if (!adminEmailsIncludesSeedUser()) {
-    console.warn(
+    // console.warn(
       `ADMIN_EMAILS does not include ${ADMIN_EMAIL}. Add it before logging into /admin.`
     );
   }
 
   if (!process.env.ADMIN_SEED_PASSWORD) {
-    console.warn(
+    // console.warn(
       `Using development fallback password: ${DEV_FALLBACK_PASSWORD}`
     );
   }
 }
 
 ensureAdminAuthUser().catch((error) => {
-  console.error("Fatal error while seeding admin auth user:", error);
+  // console.error("Fatal error while seeding admin auth user:", error);
   process.exit(1);
 });
 
@@ -58763,7 +58763,7 @@ async function upsertMentorRecord(entry: MentorSeedEntry, authUserId: string) {
 }
 
 async function seedMentors() {
-  console.log("🌱 Seeding mentor auth users and mentor records...");
+  // console.log("🌱 Seeding mentor auth users and mentor records...");
 
   let created = 0;
   let updated = 0;
@@ -58773,7 +58773,7 @@ async function seedMentors() {
     const email = entry.email?.trim();
     if (!email) {
       skipped += 1;
-      console.warn(
+      // console.warn(
         `Skipping ${entry.fullName} because no email address was provided.`
       );
       continue;
@@ -58782,7 +58782,7 @@ async function seedMentors() {
     const authUser = await ensureAuthUser(entry);
     if (!authUser?.id) {
       skipped += 1;
-      console.warn(
+      // console.warn(
         `Skipping ${entry.fullName} because auth user creation failed.`
       );
       continue;
@@ -58796,13 +58796,13 @@ async function seedMentors() {
     }
   }
 
-  console.log(
+  // console.log(
     `Mentor seed complete. Created: ${created}, updated: ${updated}, skipped: ${skipped}.`
   );
 }
 
 seedMentors().catch((error) => {
-  console.error("Fatal error while seeding mentors:", error);
+  // console.error("Fatal error while seeding mentors:", error);
   process.exit(1);
 });
 
@@ -58950,7 +58950,7 @@ async function main() {
         sortOrder: category.sortOrder,
         isActive: true,
       });
-      console.log(`+ category ${category.slug}`);
+      // console.log(`+ category ${category.slug}`);
     } else {
       await db
         .update(showcaseCategories)
@@ -58962,7 +58962,7 @@ async function main() {
           updatedAt: new Date(),
         })
         .where(eq(showcaseCategories.id, categoryId));
-      console.log(`~ category ${category.slug}`);
+      // console.log(`~ category ${category.slug}`);
     }
 
     for (const sub of category.subcategories) {
@@ -58986,7 +58986,7 @@ async function main() {
           sortOrder: sub.sortOrder,
           isActive: true,
         });
-        console.log(`  + sub ${category.slug}/${sub.slug}`);
+        // console.log(`  + sub ${category.slug}/${sub.slug}`);
       } else {
         await db
           .update(showcaseSubcategories)
@@ -58997,16 +58997,16 @@ async function main() {
             updatedAt: new Date(),
           })
           .where(eq(showcaseSubcategories.id, existingSub.id));
-        console.log(`  ~ sub ${category.slug}/${sub.slug}`);
+        // console.log(`  ~ sub ${category.slug}/${sub.slug}`);
       }
     }
   }
 
-  console.log("Showcase taxonomy seed complete.");
+  // console.log("Showcase taxonomy seed complete.");
 }
 
 main().catch((err) => {
-  console.error(err);
+  // console.error(err);
   process.exit(1);
 });
 
@@ -59019,13 +59019,13 @@ async function main() {
   const { program, modules } = await upsertWorkbookFromDefinition(
     workbookSeedDefinition,
   );
-  console.log(
+  // console.log(
     `Workbook seed complete: ${program.name} (${modules.length} modules)`
   );
 }
 
 main().catch((error) => {
-  console.error("Fatal error while seeding workbook:", error);
+  // console.error("Fatal error while seeding workbook:", error);
   process.exit(1);
 });
 
@@ -59955,7 +59955,7 @@ export async function saveBlogPostAction(
     revalidatePath("/admin/blog");
     return { ok: true, message: "Post created.", postId: row.id };
   } catch (err) {
-    console.error("saveBlogPostAction failed", err);
+    // console.error("saveBlogPostAction failed", err);
     return {
       ok: false,
       message: err instanceof Error ? err.message : "Failed to save post.",
@@ -59988,7 +59988,7 @@ export async function uploadBlogImageAction(formData: FormData) {
     const uploaded = await uploadBlogImage(file);
     return { ok: true as const, url: uploaded.url };
   } catch (err) {
-    console.error("uploadBlogImageAction failed", err);
+    // console.error("uploadBlogImageAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Upload failed.",
@@ -66996,7 +66996,7 @@ export async function createResourceAction(
 
     return { ok: true, message: "Resource created." };
   } catch (err) {
-    console.error("createResourceAction failed", err);
+    // console.error("createResourceAction failed", err);
     return {
       ok: false,
       message:
@@ -67056,7 +67056,7 @@ export async function deleteResourceAction(
       try {
         await del(pathname);
       } catch (err) {
-        console.error("Failed to delete blob:", pathname, err);
+        // console.error("Failed to delete blob:", pathname, err);
       }
     }
 
@@ -67067,7 +67067,7 @@ export async function deleteResourceAction(
     revalidatePath("/admin/resources");
     return { ok: true, message: "Resource deleted." };
   } catch (err) {
-    console.error("deleteResourceAction failed", err);
+    // console.error("deleteResourceAction failed", err);
     return {
       ok: false,
       message:
@@ -67107,7 +67107,7 @@ export async function setResourcePublishedAction(
       message: isPublished ? "Resource published." : "Resource unpublished.",
     };
   } catch (err) {
-    console.error("setResourcePublishedAction failed", err);
+    // console.error("setResourcePublishedAction failed", err);
     return {
       ok: false,
       message:
@@ -67131,7 +67131,7 @@ export function PdfDocument({ fileUrl, title }: PdfDocumentProps) {
   const [loaded, setLoaded] = useState(false);
   // const pdfUrl = `${fileUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`;
 
-  // console.log("pdfUrl", pdfUrl);
+  // // console.log("pdfUrl", pdfUrl);
 
   return (
     <div className="relative h-screen w-full">
@@ -68805,7 +68805,7 @@ export async function saveShowcaseItemAction(
       itemId: row.id,
     };
   } catch (err) {
-    console.error("saveShowcaseItemAction failed", err);
+    // console.error("saveShowcaseItemAction failed", err);
     return {
       ok: false,
       message:
@@ -68886,7 +68886,7 @@ export async function addShowcaseMediaAction(formData: FormData) {
 
     return { ok: true as const, message: "Media added." };
   } catch (err) {
-    console.error("addShowcaseMediaAction failed", err);
+    // console.error("addShowcaseMediaAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Failed to add media.",
@@ -68915,7 +68915,7 @@ export async function deleteShowcaseMediaAction(formData: FormData) {
 
     return { ok: true as const, message: "Media removed." };
   } catch (err) {
-    console.error("deleteShowcaseMediaAction failed", err);
+    // console.error("deleteShowcaseMediaAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Failed to delete media.",
@@ -68955,7 +68955,7 @@ export async function uploadShowcaseImageAction(formData: FormData) {
 
     return { ok: true as const, url: blob.url };
   } catch (err) {
-    console.error("uploadShowcaseImageAction failed", err);
+    // console.error("uploadShowcaseImageAction failed", err);
     return {
       ok: false as const,
       message: err instanceof Error ? err.message : "Upload failed.",
@@ -74121,7 +74121,7 @@ function normalizeEmail(email: string) {
 function loginBlockedError(
   kind: "community" | "program" | "mentor" | "youth" = "program",
 ) {
-  // console.error({ kind });
+  // // console.error({ kind });
   if (kind === "community") {
     return APIError.from("FORBIDDEN", {
       code: "EMAIL_NOT_VERIFIED",
@@ -74304,7 +74304,7 @@ function createVerifiedAccessPlugin(): BetterAuthPlugin {
             if (!email) return;
 
             const access = await isAllowedToSignIn(email);
-            // console.log({ access });
+            // // console.log({ access });
             if (!access.allowed) {
               throw loginBlockedError(
                 (access.role as "community" | "program" | "mentor" | "youth") ??
@@ -74803,7 +74803,7 @@ export async function deleteBlogBlob(pathname: string | null | undefined) {
   try {
     await del(pathname, { token: publicBlobToken() });
   } catch (err) {
-    console.error("Failed to delete blog blob:", pathname, err);
+    // console.error("Failed to delete blog blob:", pathname, err);
   }
 }
 
@@ -74838,7 +74838,7 @@ export async function deleteResourceBlob(pathname: string | null | undefined) {
     await del(pathname);
   } catch (err) {
     // Log but don't fail the whole delete if the blob is already gone
-    console.error("Failed to delete blob:", pathname, err);
+    // console.error("Failed to delete blob:", pathname, err);
   }
 }
 
@@ -75352,7 +75352,7 @@ async function sendWithResend(payload: EmailPayload): Promise<EmailSendResult> {
 
   if (!response.ok) {
     const text = await response.text();
-    console.error("[email][resend] send failed", {
+    // console.error("[email][resend] send failed", {
       status: response.status,
       statusText: response.statusText,
       templateKey: payload.templateKey,
@@ -75461,7 +75461,7 @@ export async function sendEmail(
       return { ...result, attempt };
     } catch (error) {
       lastError = error;
-      console.error("[email][send] attempt failed", {
+      // console.error("[email][send] attempt failed", {
         attempt,
         provider,
         templateKey: payload.templateKey,

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import {
   moduleDeliveries,
@@ -13,7 +13,13 @@ import {
 } from "@/db/schema";
 import {
   AHREN_WORKBOOK_PROGRAM,
+  getModuleDefinition,
+  getModulePhaseInfo,
+  getWorkbookPhase,
+  isSequentialModuleKey,
+  type BodySection,
   type WorkbookModuleDefinition,
+  type WorkbookPhasePageDefinition,
 } from "@/lib/workbook/content";
 import {
   ensureAhrenWorkbookProgram as ensureAhrenWorkbookProgramCore,
@@ -122,78 +128,96 @@ export function getWorkbookModuleContentHtml(module: {
   return typeof contentHtml === "string" ? contentHtml : "";
 }
 
-function renderRichModuleHtml(module: any) {
+function renderBodySections(sections: BodySection[] | undefined) {
   const parts: string[] = [];
 
+  for (const section of sections ?? []) {
+    if (section.heading) {
+      parts.push(`<h3>${escapeHtml(section.heading)}</h3>`);
+    }
+    if (section.paragraphs?.length) {
+      parts.push(paragraphs(section.paragraphs));
+    }
+    if (section.bullets?.length) {
+      const tag = section.numbered ? "ol" : "ul";
+      parts.push(
+        `<${tag}>${section.bullets
+          .map((b: string) => `<li>${escapeHtml(b)}</li>`)
+          .join("")}</${tag}>`,
+      );
+    }
+    if (section.closing) {
+      parts.push(`<p>${escapeHtml(section.closing)}</p>`);
+    }
+    // Table (Lies the World Tells You)
+    if (section.table) {
+      parts.push(renderTable(section.table));
+    }
+  }
+
+  return parts.join("");
+}
+
+function renderScriptures(module: any) {
+  if (!module.scriptures?.length) return "";
+
+  return `<h3>Key Scriptures</h3><ul>${module.scriptures
+    .map(
+      (s: any) =>
+        `<li><em>${escapeHtml(s.text)}</em> — ${escapeHtml(s.reference)}</li>`,
+    )
+    .join("")}</ul>`;
+}
+
+function renderRichModuleHtml(module: any) {
+  const parts: string[] = [];
+  const displayNumber = module.phaseModuleNumber ?? module.moduleNumber;
+
   // Title + Subtitle
-  parts.push(
-    `<h2>Module ${module.moduleNumber}: ${escapeHtml(module.title)}</h2>`,
-  );
+  parts.push(`<h2>Module ${displayNumber}: ${escapeHtml(module.title)}</h2>`);
   if (module.subtitle) {
     parts.push(`<p><strong>${escapeHtml(module.subtitle)}</strong></p>`);
   }
 
-  // Opening
-  if (module.openingCopy?.length) {
-    parts.push(paragraphs(module.openingCopy));
-  }
-
-  // Scriptures
-  if (module.scriptures?.length) {
-    parts.push(`<h3>Key Scriptures</h3>`);
-    parts.push(
-      `<ul>${module.scriptures
-        .map(
-          (s: any) =>
-            `<li><em>${escapeHtml(s.text)}</em> — ${escapeHtml(s.reference)}</li>`,
-        )
-        .join("")}</ul>`,
-    );
+  // Opening + Scriptures (some modules lead with the scripture)
+  const opening = module.openingCopy?.length
+    ? paragraphs(module.openingCopy)
+    : "";
+  if (module.scripturesFirst) {
+    parts.push(renderScriptures(module), opening);
+  } else {
+    parts.push(opening, renderScriptures(module));
   }
 
   // Body sections
-  if (module.bodySections?.length) {
-    for (const section of module.bodySections) {
-      if (section.heading) {
-        parts.push(`<h3>${escapeHtml(section.heading)}</h3>`);
-      }
-      if (section.paragraphs?.length) {
-        parts.push(paragraphs(section.paragraphs));
-      }
-      if (section.bullets?.length) {
-        parts.push(
-          `<ul>${section.bullets
-            .map((b: string) => `<li>${escapeHtml(b)}</li>`)
-            .join("")}</ul>`,
-        );
-      }
-      if (section.closing) {
-        parts.push(`<p>${escapeHtml(section.closing)}</p>`);
-      }
-      // Table (Lies the World Tells You)
-      if (section.table) {
-        parts.push(renderTable(section.table));
-      }
+  parts.push(renderBodySections(module.bodySections));
+
+  // Reflection + Focus (still useful)
+  if (!module.hideReflectionAndFocus) {
+    if (module.reflection) {
+      parts.push(`<h3>Reflection</h3><p>${escapeHtml(module.reflection)}</p>`);
+    }
+    if (module.focus) {
+      parts.push(`<h3>Focus</h3><p>${escapeHtml(module.focus)}</p>`);
     }
   }
 
-  // Reflection + Focus + Action (still useful)
-  if (module.reflection) {
-    parts.push(`<h3>Reflection</h3><p>${escapeHtml(module.reflection)}</p>`);
-  }
-  if (module.focus) {
-    parts.push(`<h3>Focus</h3><p>${escapeHtml(module.focus)}</p>`);
-  }
-
-  // This Week's Creative Growth Actions
+  // This Week's Creative Growth Actions (or the module's own heading)
   if (module.thisWeeksActions) {
-    parts.push(`<h3>This Week's Creative Growth Actions</h3>`);
+    parts.push(
+      `<h3>${escapeHtml(
+        module.thisWeeksActions.title || "This Week's Creative Growth Actions",
+      )}</h3>`,
+    );
     if (module.thisWeeksActions.intro) {
       parts.push(`<p>${escapeHtml(module.thisWeeksActions.intro)}</p>`);
     }
-    if (module.thisWeeksActions.items?.length) {
+    const items: string[] = module.thisWeeksActions.items ?? [];
+    if (items.length === 1) {
+      parts.push(`<p>${escapeHtml(items[0])}</p>`);
+    } else if (items.length) {
       parts.push(
-        `<ol>${module.thisWeeksActions.items
+        `<ol>${items
           .map((item: string) => `<li>${escapeHtml(item)}</li>`)
           .join("")}</ol>`,
       );
@@ -203,16 +227,6 @@ function renderRichModuleHtml(module: any) {
       `<h3>Creative Growth Action</h3><p>${escapeHtml(module.action)}</p>`,
     );
   }
-
-  // Questions
-  // if (module.questions?.length) {
-  //   parts.push(`<h3>Reflection Questions</h3>`);
-  //   parts.push(
-  //     `<ol>${module.questions
-  //       .map((q: string) => `<li>${escapeHtml(q)}</li>`)
-  //       .join("")}</ol>`,
-  //   );
-  // }
 
   // Prayer
   if (module.prayer) {
@@ -244,6 +258,11 @@ function renderRichModuleHtml(module: any) {
   }
 
   return parts.filter(Boolean).join("");
+}
+
+/** HTML for a phase introduction or closing page. */
+export function renderWorkbookPhasePageHtml(page: WorkbookPhasePageDefinition) {
+  return renderBodySections(page.sections);
 }
 
 function renderTable(table: { headers: string[]; rows: string[][] }) {
@@ -770,6 +789,87 @@ export async function getWorkbookModuleById(moduleId: string) {
   return { module: module.module, program: module.program, questions };
 }
 
+type ModuleRow = typeof programModules.$inferSelect;
+type DeliveryRow = typeof moduleDeliveries.$inferSelect;
+
+/**
+ * Which modules a member can open.
+ * - Already submitted: always open.
+ * - Phase with unlockMode "schedule" (Phase 1): open once its delivery date has passed.
+ * - Phase with unlockMode "sequential" (Phase 2+): open as soon as the module
+ *   before it (in program order) has been submitted.
+ */
+export function computeAvailableModuleIds(
+  modules: ModuleRow[],
+  deliveryByModuleId: Map<string, Pick<DeliveryRow, "scheduledFor">>,
+  completedModuleIds: Set<string>,
+  now = new Date(),
+) {
+  const available = new Set<string>();
+
+  modules.forEach((module, index) => {
+    if (completedModuleIds.has(module.id)) {
+      available.add(module.id);
+      return;
+    }
+
+    if (isSequentialModuleKey(module.moduleKey)) {
+      const previous = modules[index - 1];
+      if (!previous || completedModuleIds.has(previous.id)) {
+        available.add(module.id);
+      }
+      return;
+    }
+
+    const delivery = deliveryByModuleId.get(module.id);
+    if (delivery && delivery.scheduledFor <= now) {
+      available.add(module.id);
+    }
+  });
+
+  return available;
+}
+
+async function loadMemberProgress(programId: string, programMemberId: string) {
+  const [modules, submissions, deliveries] = await Promise.all([
+    getWorkbookModulesForProgram(programId),
+    db
+      .select()
+      .from(moduleSubmissions)
+      .where(eq(moduleSubmissions.programMemberId, programMemberId))
+      .orderBy(desc(moduleSubmissions.submittedAt)),
+    db
+      .select()
+      .from(moduleDeliveries)
+      .where(eq(moduleDeliveries.programMemberId, programMemberId))
+      .orderBy(asc(moduleDeliveries.scheduledFor)),
+  ]);
+
+  const deliveryByModuleId = new Map<string, DeliveryRow>(
+    deliveries.map((delivery): [string, DeliveryRow] => [
+      delivery.moduleId,
+      delivery,
+    ]),
+  );
+  const completedModuleIds = new Set<string>(
+    submissions.map((submission) => submission.moduleId),
+  );
+  const availableModuleIds = computeAvailableModuleIds(
+    modules,
+    deliveryByModuleId,
+    completedModuleIds,
+  );
+
+  return {
+    modules,
+    submissions,
+    deliveries,
+    deliveryByModuleId,
+    completedModuleIds,
+    availableModuleIds,
+  };
+}
+
 export async function getWorkbookMemberDashboard(programMemberId: string) {
   const activeProgram = await getActiveWorkbookProgram();
 
@@ -807,32 +907,17 @@ export async function getWorkbookMemberDashboard(programMemberId: string) {
 
   await syncMemberWorkbookDeliveries(programMemberId);
 
-  const [modules, submissions, deliveries] = await Promise.all([
-    getWorkbookModulesForProgram(activeProgram.id),
-    db
-      .select()
-      .from(moduleSubmissions)
-      .where(eq(moduleSubmissions.programMemberId, programMemberId))
-      .orderBy(desc(moduleSubmissions.submittedAt)),
-    db
-      .select()
-      .from(moduleDeliveries)
-      .where(eq(moduleDeliveries.programMemberId, programMemberId))
-      .orderBy(asc(moduleDeliveries.scheduledFor)),
-  ]);
+  const {
+    modules,
+    submissions,
+    deliveries,
+    completedModuleIds,
+    availableModuleIds,
+  } = await loadMemberProgress(activeProgram.id, programMemberId);
 
-  const now = new Date();
-  const deliveryByModuleId = new Map(
-    deliveries.map((delivery) => [delivery.moduleId, delivery]),
+  const availableModules = modules.filter((module) =>
+    availableModuleIds.has(module.id),
   );
-  const completedModuleIds = new Set(
-    submissions.map((submission) => submission.moduleId),
-  );
-  const availableModules = modules.filter((module) => {
-    const delivery = deliveryByModuleId.get(module.id);
-    if (!delivery) return false;
-    return delivery.scheduledFor <= now || completedModuleIds.has(module.id);
-  });
   const lockedModules = modules.filter(
     (module) =>
       !availableModules.some((available) => available.id === module.id),
@@ -863,35 +948,18 @@ export async function getWorkbookModulePageData(
 
   await syncMemberWorkbookDeliveries(programMemberId);
 
-  const [[submission], [delivery]] = await Promise.all([
-    db
-      .select()
-      .from(moduleSubmissions)
-      .where(
-        and(
-          eq(moduleSubmissions.moduleId, module.module.id),
-          eq(moduleSubmissions.programMemberId, programMemberId),
-        ),
-      )
-      .orderBy(desc(moduleSubmissions.submittedAt))
-      .limit(1),
-    db
-      .select()
-      .from(moduleDeliveries)
-      .where(
-        and(
-          eq(moduleDeliveries.moduleId, module.module.id),
-          eq(moduleDeliveries.programMemberId, programMemberId),
-        ),
-      )
-      .orderBy(desc(moduleDeliveries.scheduledFor))
-      .limit(1),
-  ]);
+  const progress = await loadMemberProgress(
+    module.program.id,
+    programMemberId,
+  );
 
-  const isAvailable =
-    Boolean(delivery && delivery.scheduledFor <= new Date()) ||
-    Boolean(submission);
-  if (!isAvailable) return null;
+  if (!progress.availableModuleIds.has(module.module.id)) return null;
+
+  // Submissions are newest first, so the first match is the latest.
+  const submission = progress.submissions.find(
+    (item) => item.moduleId === module.module.id,
+  );
+  const delivery = progress.deliveryByModuleId.get(module.module.id);
 
   const answers = submission
     ? await db
@@ -909,109 +977,158 @@ export async function getWorkbookModulePageData(
   };
 }
 
-export type WorkbookModuleNavItem = {
-  id: string;
-  moduleKey: string;
-  moduleNumber: number;
+export type WorkbookJourneyStepKind =
+  | "module"
+  | "phase-introduction"
+  | "phase-closing";
+
+/**
+ * One stop on a member's path through the Workbook: a module, or a phase's
+ * introduction / closing page. Steps run in order:
+ * Phase 1 modules → Phase 2 introduction → Phase 2 modules → Phase 2 closing → …
+ */
+export type WorkbookJourneyStep = {
+  key: string;
+  kind: WorkbookJourneyStepKind;
+  href: string;
+  phaseNumber: number;
+  /** Short label, e.g. "Module 3" or "Phase 2 introduction". */
+  eyebrow: string;
   title: string;
   isAvailable: boolean;
+  /** For scheduled modules that aren't open yet. */
   opensAt: Date | null;
 };
 
+/** Kept for existing imports: navigation items are journey steps. */
+export type WorkbookModuleNavItem = WorkbookJourneyStep;
+
+export function phaseStepKey(
+  phaseNumber: number,
+  part: "introduction" | "closing",
+) {
+  return `phase-${phaseNumber}-${part}`;
+}
+
+export function phasePageHref(
+  phaseNumber: number,
+  part: "introduction" | "closing",
+) {
+  return `/dashboard/workbook/phase/${phaseNumber}/${part}`;
+}
+
+export async function getWorkbookJourney(
+  programId: string,
+  programMemberId: string,
+) {
+  const progress = await loadMemberProgress(programId, programMemberId);
+  const { modules, completedModuleIds, availableModuleIds } = progress;
+
+  // Group the program's modules by phase, keeping program order.
+  const modulesByPhase = new Map<number, ModuleRow[]>();
+  for (const module of modules) {
+    const { phaseNumber } = getModulePhaseInfo(
+      module.moduleKey,
+      module.moduleNumber,
+    );
+    const list = modulesByPhase.get(phaseNumber) ?? [];
+    list.push(module);
+    modulesByPhase.set(phaseNumber, list);
+  }
+
+  const steps: WorkbookJourneyStep[] = [];
+  const phaseNumbers = [...modulesByPhase.keys()].sort((a, b) => a - b);
+
+  for (const phaseNumber of phaseNumbers) {
+    const phase = getWorkbookPhase(phaseNumber);
+    const phaseModules = modulesByPhase.get(phaseNumber) ?? [];
+    const first = phaseModules[0];
+    const last = phaseModules.at(-1);
+
+    if (phase?.introduction && first) {
+      steps.push({
+        key: phaseStepKey(phaseNumber, "introduction"),
+        kind: "phase-introduction",
+        href: phasePageHref(phaseNumber, "introduction"),
+        phaseNumber,
+        eyebrow: `Phase ${phaseNumber} introduction`,
+        title: phase.title,
+        // Open as soon as the phase's first module can be opened.
+        isAvailable: availableModuleIds.has(first.id),
+        opensAt: null,
+      });
+    }
+
+    for (const module of phaseModules) {
+      const info = getModulePhaseInfo(module.moduleKey, module.moduleNumber);
+      const delivery = progress.deliveryByModuleId.get(module.id);
+      steps.push({
+        key: module.id,
+        kind: "module",
+        href: `/dashboard/workbook/${module.id}`,
+        phaseNumber,
+        eyebrow: `Module ${info.phaseModuleNumber}`,
+        title: getModuleDefinition(module.moduleKey)?.title ?? module.title,
+        isAvailable: availableModuleIds.has(module.id),
+        opensAt:
+          info.unlockMode === "schedule"
+            ? (delivery?.scheduledFor ?? null)
+            : null,
+      });
+    }
+
+    if (phase?.closing && last) {
+      steps.push({
+        key: phaseStepKey(phaseNumber, "closing"),
+        kind: "phase-closing",
+        href: phasePageHref(phaseNumber, "closing"),
+        phaseNumber,
+        eyebrow: `Phase ${phaseNumber} closing`,
+        title: phase.closing.title,
+        // Open once the phase's last module is submitted.
+        isAvailable: completedModuleIds.has(last.id),
+        opensAt: null,
+      });
+    }
+  }
+
+  return { steps, progress };
+}
+
 /**
- * Finds the modules before and after `moduleId` in the same program,
- * with whether this member can open each one yet. A module is open when
- * its delivery date has passed or the member has already submitted it —
- * the same rule used by the Workbook list and the module page.
+ * The steps before and after `stepKey` (a module id, or a key from
+ * phaseStepKey) for this member.
  */
+export async function getWorkbookStepNavigation(
+  programId: string,
+  stepKey: string,
+  programMemberId: string,
+): Promise<{
+  previous: WorkbookJourneyStep | null;
+  next: WorkbookJourneyStep | null;
+  current: WorkbookJourneyStep | null;
+}> {
+  const { steps } = await getWorkbookJourney(programId, programMemberId);
+  const index = steps.findIndex((step) => step.key === stepKey);
+
+  if (index === -1) {
+    return { previous: null, next: null, current: null };
+  }
+
+  return {
+    previous: steps[index - 1] ?? null,
+    next: steps[index + 1] ?? null,
+    current: steps[index],
+  };
+}
+
+/** Previous/next for a module page. */
 export async function getWorkbookModuleNavigation(
   programId: string,
   moduleId: string,
   programMemberId: string,
-): Promise<{
-  previous: WorkbookModuleNavItem | null;
-  next: WorkbookModuleNavItem | null;
-}> {
-  const modules = await getWorkbookModulesForProgram(programId);
-  const index = modules.findIndex((module) => module.id === moduleId);
-
-  if (index === -1) {
-    return { previous: null, next: null };
-  }
-
-  const neighbours = [modules[index - 1], modules[index + 1]].filter(
-    (module): module is (typeof modules)[number] => Boolean(module),
-  );
-
-  if (!neighbours.length) {
-    return { previous: null, next: null };
-  }
-
-  const neighbourIds = neighbours.map((module) => module.id);
-
-  const [deliveries, submissions] = await Promise.all([
-    db
-      .select({
-        moduleId: moduleDeliveries.moduleId,
-        scheduledFor: moduleDeliveries.scheduledFor,
-      })
-      .from(moduleDeliveries)
-      .where(
-        and(
-          eq(moduleDeliveries.programMemberId, programMemberId),
-          inArray(moduleDeliveries.moduleId, neighbourIds),
-        ),
-      ),
-    db
-      .select({ moduleId: moduleSubmissions.moduleId })
-      .from(moduleSubmissions)
-      .where(
-        and(
-          eq(moduleSubmissions.programMemberId, programMemberId),
-          inArray(moduleSubmissions.moduleId, neighbourIds),
-        ),
-      ),
-  ]);
-
-  const now = new Date();
-  const deliveryByModuleId = new Map(
-    deliveries.map((delivery) => [delivery.moduleId, delivery]),
-  );
-  const submittedModuleIds = new Set(
-    submissions.map((submission) => submission.moduleId),
-  );
-
-  const toNavItem = (
-    module: (typeof modules)[number] | undefined,
-  ): WorkbookModuleNavItem | null => {
-    if (!module) return null;
-
-    const delivery = deliveryByModuleId.get(module.id);
-    const opensAt = delivery?.scheduledFor ?? null;
-    const isAvailable =
-      submittedModuleIds.has(module.id) ||
-      Boolean(opensAt && opensAt <= now);
-
-    return {
-      id: module.id,
-      moduleKey: module.moduleKey,
-      moduleNumber: module.moduleNumber,
-      title: getModuleDefinitionTitle(module.moduleKey) ?? module.title,
-      isAvailable,
-      opensAt,
-    };
-  };
-
-  return {
-    previous: toNavItem(modules[index - 1]),
-    next: toNavItem(modules[index + 1]),
-  };
-}
-
-function getModuleDefinitionTitle(moduleKey: string) {
-  return AHREN_WORKBOOK_PROGRAM.modules.find(
-    (module) => module.moduleKey === moduleKey,
-  )?.title;
+) {
+  return getWorkbookStepNavigation(programId, moduleId, programMemberId);
 }
 
 export async function getWorkbookSubmissionById(submissionId: string) {

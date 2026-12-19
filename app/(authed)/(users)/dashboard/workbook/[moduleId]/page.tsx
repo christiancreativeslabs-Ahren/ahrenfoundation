@@ -2,25 +2,23 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import {
-  BookOpen,
-  CheckCircle2,
-  ArrowLeft,
-  ArrowRight,
-  Lock,
-} from "lucide-react";
+import { BookOpen, CheckCircle2, ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/db";
 import { programMembers } from "@/db/schema";
 import { submitWorkbookModuleAnswers } from "@/actions/workbook";
-import { AHREN_WORKBOOK_PROGRAM } from "@/lib/workbook/content";
+import {
+  getModuleDefinition,
+  getModulePhaseInfo,
+  getWorkbookPhase,
+} from "@/lib/workbook/content";
 import {
   getWorkbookModuleNavigation,
   getWorkbookModulePageData,
   renderWorkbookModuleHtml,
-  type WorkbookModuleNavItem,
 } from "@/lib/workbook";
+import { WorkbookStepNavigation } from "@/components/workbook/workbook-step-navigation";
 import { recordEngagementEvent } from "@/lib/workbook/service";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,92 +60,6 @@ function dateLabel(value: Date | string | null | undefined) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
-}
-
-function ModuleNavigation({
-  previous,
-  next,
-  isCompleted,
-}: {
-  previous: WorkbookModuleNavItem | null;
-  next: WorkbookModuleNavItem | null;
-  isCompleted: boolean;
-}) {
-  if (!previous && !next) return null;
-
-  const showPrevious = Boolean(previous?.isAvailable);
-  // The next button only appears once this module's questions are submitted.
-  const showNext = Boolean(next && isCompleted);
-
-  return (
-    <nav
-      aria-label="Module navigation"
-      className="flex flex-col gap-3 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="sm:max-w-[48%]">
-        {showPrevious && previous ? (
-          <Link
-            href={`/dashboard/workbook/${previous.id}`}
-            className="group inline-flex w-full items-center gap-3 rounded-2xl border border-white/15 px-4 py-3 text-left hover:bg-white/10"
-          >
-            <ArrowLeft
-              size={16}
-              className="shrink-0 text-[#00c9ff] transition group-hover:-translate-x-0.5"
-            />
-            <span className="min-w-0">
-              <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-400">
-                Previous module
-              </span>
-              <span className="block truncate text-sm font-semibold text-white">
-                Module {previous.moduleNumber}: {previous.title}
-              </span>
-            </span>
-          </Link>
-        ) : null}
-      </div>
-
-      <div className="sm:ml-auto sm:max-w-[48%]">
-        {showNext && next ? (
-          next.isAvailable ? (
-            <Link
-              href={`/dashboard/workbook/${next.id}`}
-              className="group inline-flex w-full items-center justify-end gap-3 rounded-2xl bg-gradient-to-r from-[#00c9ff] to-[#00ff9d] px-4 py-3 text-right text-[#080d2e]"
-            >
-              <span className="min-w-0">
-                <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#080d2e]/70">
-                  Next module
-                </span>
-                <span className="block truncate text-sm font-bold">
-                  Module {next.moduleNumber}: {next.title}
-                </span>
-              </span>
-              <ArrowRight
-                size={16}
-                className="shrink-0 transition group-hover:translate-x-0.5"
-              />
-            </Link>
-          ) : (
-            <div className="inline-flex w-full items-center justify-end gap-3 rounded-2xl border border-white/10 px-4 py-3 text-right text-slate-400">
-              <span className="min-w-0">
-                <span className="block text-[10px] font-extrabold uppercase tracking-[0.18em]">
-                  Next module
-                </span>
-                <span className="block text-sm font-semibold">
-                  Module {next.moduleNumber} opens{" "}
-                  {next.opensAt ? dateLabel(next.opensAt) : "soon"}
-                </span>
-              </span>
-              <Lock size={16} className="shrink-0" />
-            </div>
-          )
-        ) : next && !isCompleted ? (
-          <p className="text-sm text-slate-400 sm:text-right">
-            Submit your answers to unlock the next module.
-          </p>
-        ) : null}
-      </div>
-    </nav>
-  );
 }
 
 async function submitWorkbookAction(formData: FormData) {
@@ -214,38 +126,18 @@ export default async function WorkbookModulePage({
     data.questions.map((question) => [question.id, question]),
   );
 
-  const loadedModule = (module: typeof data.module) => {
-    switch (module.moduleKey) {
-      case "module-1":
-        return AHREN_WORKBOOK_PROGRAM.modules[0];
-      case "module-2":
-        return AHREN_WORKBOOK_PROGRAM.modules[1];
-      case "module-3":
-        return AHREN_WORKBOOK_PROGRAM.modules[2];
-
-      case "module-4":
-        return AHREN_WORKBOOK_PROGRAM.modules[3];
-
-      case "module-5":
-        return AHREN_WORKBOOK_PROGRAM.modules[4];
-      case "module-6":
-        return AHREN_WORKBOOK_PROGRAM.modules[5];
-      case "module-7":
-        return AHREN_WORKBOOK_PROGRAM.modules[6];
-      case "module-8":
-        return AHREN_WORKBOOK_PROGRAM.modules[7];
-      case "module-9":
-        return AHREN_WORKBOOK_PROGRAM.modules[8];
-      case "module-10":
-        return AHREN_WORKBOOK_PROGRAM.modules[9];
-      case "module-11":
-        return AHREN_WORKBOOK_PROGRAM.modules[10];
-      case "module-12":
-        return AHREN_WORKBOOK_PROGRAM.modules[11];
-      default:
-        return module;
-    }
-  };
+  // Reading content comes from content.ts (looked up by module key); modules
+  // that aren't defined there fall back to the database row.
+  const moduleContent = getModuleDefinition(data.module.moduleKey) ?? data.module;
+  const phaseInfo = getModulePhaseInfo(
+    data.module.moduleKey,
+    data.module.moduleNumber,
+  );
+  const phase = getWorkbookPhase(phaseInfo.phaseNumber);
+  const moduleLabel =
+    phaseInfo.phaseNumber > 1
+      ? `Phase ${phaseInfo.phaseNumber} · Module ${phaseInfo.phaseModuleNumber}`
+      : `Module ${phaseInfo.phaseModuleNumber}`;
 
   return (
     <main className="min-h-screen bg-[#080d2e] px-6 py-10 text-white">
@@ -259,7 +151,7 @@ export default async function WorkbookModulePage({
             Back to Workbook
           </Link>
           <span className="rounded-full border border-[#00c9ff]/20 bg-[#00c9ff]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#00c9ff]">
-            Module {data.module.moduleNumber}
+            {moduleLabel}
           </span>
         </div>
 
@@ -280,7 +172,9 @@ export default async function WorkbookModulePage({
             </div>
             <div className="flex flex-wrap gap-2">
               <span className="rounded-full bg-white/5 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-slate-300">
-                {data.program.name}
+                {phase && phaseInfo.phaseNumber > 1
+                  ? phase.title
+                  : data.program.name}
               </span>
               <span className="rounded-full bg-[#00ff9d]/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#00ff9d]">
                 {data.submission ? "Submitted" : "In progress"}
@@ -297,10 +191,10 @@ export default async function WorkbookModulePage({
 
         {query.error ? <Alert type="error">{query.error}</Alert> : null}
 
-        <ModuleNavigation
+        <WorkbookStepNavigation
           previous={navigation.previous}
           next={navigation.next}
-          isCompleted={Boolean(data.submission)}
+          canContinue={Boolean(data.submission)}
         />
 
         {/* <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"> */}
@@ -322,7 +216,7 @@ export default async function WorkbookModulePage({
                 <div
                   className="prose prose-invert max-w-none prose-p:leading-8 prose-p:text-slate-200 prose-headings:text-white prose-strong:text-white min-w-0 break-words [&_table]:w-full [&_table]:table-fixed [&_table]:text-sm [&_td]:break-words [&_td]:align-top [&_th]:break-words [&_th]:align-top"
                   dangerouslySetInnerHTML={{
-                    __html: renderWorkbookModuleHtml(loadedModule(data.module)),
+                    __html: renderWorkbookModuleHtml(moduleContent),
                   }}
                 />
               </CardContent>
@@ -379,10 +273,10 @@ export default async function WorkbookModulePage({
               </CardContent>
             </Card>
 
-            <ModuleNavigation
+            <WorkbookStepNavigation
               previous={navigation.previous}
               next={navigation.next}
-              isCompleted={Boolean(data.submission)}
+              canContinue={Boolean(data.submission)}
             />
           </article>
 
@@ -393,10 +287,16 @@ export default async function WorkbookModulePage({
                 <CardTitle className="text-lg">Your status</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-sm text-slate-300">
-                <p>Module: {data.module.moduleNumber}</p>
+                <p>Module: {moduleLabel}</p>
                 <p>Status: {data.submission ? "Submitted" : "Not submitted"}</p>
-                <p>Opened: {dateLabel(data.delivery?.scheduledFor)}</p>
-                <p>Delivery: {data.delivery?.status ?? "Not synced"}</p>
+                {phaseInfo.unlockMode === "schedule" ? (
+                  <>
+                    <p>Opened: {dateLabel(data.delivery?.scheduledFor)}</p>
+                    <p>Delivery: {data.delivery?.status ?? "Not synced"}</p>
+                  </>
+                ) : (
+                  <p>Opens when you complete the previous module.</p>
+                )}
                 <p>Questions: {data.questions.length}</p>
               </CardContent>
             </Card>
