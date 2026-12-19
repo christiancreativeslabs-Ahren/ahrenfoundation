@@ -796,8 +796,10 @@ type DeliveryRow = typeof moduleDeliveries.$inferSelect;
  * Which modules a member can open.
  * - Already submitted: always open.
  * - Phase with unlockMode "schedule" (Phase 1): open once its delivery date has passed.
- * - Phase with unlockMode "sequential" (Phase 2+): open as soon as the module
- *   before it (in program order) has been submitted.
+ * - Phase with unlockMode "sequential" (Phase 2+): the phase's first module is
+ *   open straight away (members can start any phase whenever they like);
+ *   each later module opens once the module before it in the same phase
+ *   has been submitted.
  */
 export function computeAvailableModuleIds(
   modules: ModuleRow[],
@@ -806,15 +808,23 @@ export function computeAvailableModuleIds(
   now = new Date(),
 ) {
   const available = new Set<string>();
+  // The last module seen in each phase, to find "the module before" within a phase.
+  const previousInPhase = new Map<number, ModuleRow>();
 
-  modules.forEach((module, index) => {
+  modules.forEach((module) => {
+    const { phaseNumber } = getModulePhaseInfo(
+      module.moduleKey,
+      module.moduleNumber,
+    );
+    const previous = previousInPhase.get(phaseNumber);
+    previousInPhase.set(phaseNumber, module);
+
     if (completedModuleIds.has(module.id)) {
       available.add(module.id);
       return;
     }
 
     if (isSequentialModuleKey(module.moduleKey)) {
-      const previous = modules[index - 1];
       if (!previous || completedModuleIds.has(previous.id)) {
         available.add(module.id);
       }
@@ -937,6 +947,148 @@ export async function getWorkbookMemberDashboard(programMemberId: string) {
     completedModuleIds,
     currentModule,
   };
+}
+
+export type WorkbookPhaseSummary = {
+  phaseNumber: number;
+  title: string;
+  subtitle: string | null;
+  unlockMode: "schedule" | "sequential";
+  totalModules: number;
+  completedModules: number;
+  status: "not_started" | "in_progress" | "completed";
+  /** The main button for this phase: start, continue, or read the closing. */
+  primaryAction: { label: string; href: string } | null;
+  /** Shown when nothing is open right now, e.g. "Module 5 opens 20 Dec 2026". */
+  waitingMessage: string | null;
+  introductionHref: string | null;
+  closingHref: string | null;
+  /** Modules to list: open ones, up to and including the current one. */
+  visibleModules: ModuleRow[];
+  currentModuleId: string | null;
+};
+
+function shortDateLabel(value: Date) {
+  return new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(value);
+}
+
+/**
+ * One summary per phase (Phase 1, Phase 2, …) from a member's Workbook
+ * dashboard data. Members can work on any phase; each phase tracks its own
+ * progress and "continue" point.
+ */
+export function summarizeWorkbookPhases(
+  dashboard: Awaited<ReturnType<typeof getWorkbookMemberDashboard>>,
+): WorkbookPhaseSummary[] {
+  const availableIds = new Set<string>(
+    dashboard.availableModules.map((module) => module.id),
+  );
+  const deliveryByModuleId = new Map<string, DeliveryRow>(
+    dashboard.deliveries.map((delivery): [string, DeliveryRow] => [
+      delivery.moduleId,
+      delivery,
+    ]),
+  );
+
+  const modulesByPhase = new Map<number, ModuleRow[]>();
+  for (const module of dashboard.modules) {
+    const { phaseNumber } = getModulePhaseInfo(
+      module.moduleKey,
+      module.moduleNumber,
+    );
+    const list = modulesByPhase.get(phaseNumber) ?? [];
+    list.push(module);
+    modulesByPhase.set(phaseNumber, list);
+  }
+
+  return [...modulesByPhase.keys()]
+    .sort((a, b) => a - b)
+    .map((phaseNumber) => {
+      const phase = getWorkbookPhase(phaseNumber);
+      const modules = modulesByPhase.get(phaseNumber) ?? [];
+      const completedModules = modules.filter((module) =>
+        dashboard.completedModuleIds.has(module.id),
+      ).length;
+      const current = modules.find(
+        (module) =>
+          availableIds.has(module.id) &&
+          !dashboard.completedModuleIds.has(module.id),
+      );
+      const available = modules.filter((module) => availableIds.has(module.id));
+      const visibleModules = current
+        ? available.slice(0, available.indexOf(current) + 1)
+        : available;
+
+      const status: WorkbookPhaseSummary["status"] =
+        modules.length > 0 && completedModules === modules.length
+          ? "completed"
+          : completedModules === 0
+            ? "not_started"
+            : "in_progress";
+
+      const introductionHref = phase?.introduction
+        ? phasePageHref(phaseNumber, "introduction")
+        : null;
+      const closingHref =
+        phase?.closing && status === "completed"
+          ? phasePageHref(phaseNumber, "closing")
+          : null;
+
+      const moduleLabel = (module: ModuleRow) =>
+        `Module ${
+          getModulePhaseInfo(module.moduleKey, module.moduleNumber)
+            .phaseModuleNumber
+        }`;
+
+      let primaryAction: WorkbookPhaseSummary["primaryAction"] = null;
+      let waitingMessage: string | null = null;
+
+      if (status === "completed") {
+        primaryAction = closingHref
+          ? { label: "Read the closing", href: closingHref }
+          : { label: "Review modules", href: "/dashboard/workbook" };
+      } else if (status === "not_started" && introductionHref) {
+        primaryAction = {
+          label: `Start Phase ${phaseNumber}`,
+          href: introductionHref,
+        };
+      } else if (current) {
+        primaryAction = {
+          label: `${status === "not_started" ? "Start" : "Continue"}: ${moduleLabel(current)}`,
+          href: `/dashboard/workbook/${current.id}`,
+        };
+      } else {
+        // Everything open is done; the next module is waiting for its date.
+        const nextLocked = modules.find((module) => !availableIds.has(module.id));
+        const opensAt = nextLocked
+          ? deliveryByModuleId.get(nextLocked.id)?.scheduledFor
+          : null;
+        waitingMessage = nextLocked
+          ? opensAt
+            ? `${moduleLabel(nextLocked)} opens ${shortDateLabel(opensAt)}`
+            : `${moduleLabel(nextLocked)} is not open yet`
+          : null;
+      }
+
+      return {
+        phaseNumber,
+        title: phase?.title ?? `Phase ${phaseNumber}`,
+        subtitle: phase?.subtitle ?? null,
+        unlockMode: phase?.unlockMode ?? "schedule",
+        totalModules: modules.length,
+        completedModules,
+        status,
+        primaryAction,
+        waitingMessage,
+        introductionHref,
+        closingHref,
+        visibleModules,
+        currentModuleId: current?.id ?? null,
+      };
+    });
 }
 
 export async function getWorkbookModulePageData(

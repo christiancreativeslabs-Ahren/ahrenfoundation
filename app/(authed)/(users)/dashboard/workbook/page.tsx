@@ -9,9 +9,9 @@ import { programMembers } from "@/db/schema";
 import {
   getWorkbookMemberDashboard,
   getActiveWorkbookProgram,
-  phasePageHref,
+  summarizeWorkbookPhases,
 } from "@/lib/workbook";
-import { getModulePhaseInfo, getWorkbookPhase } from "@/lib/workbook/content";
+import { getModulePhaseInfo } from "@/lib/workbook/content";
 import {
   Card,
   CardDescription,
@@ -64,62 +64,25 @@ export default async function WorkbookDashboardPage() {
   const totalModules = dashboard.modules.length;
   const completedModules = dashboard.completedModuleIds.size;
 
-  // Find the current module's position in the available modules.
-  const currentModuleIndex = dashboard.availableModules.findIndex(
-    (module) => module.id === dashboard.currentModule?.id,
-  );
-
-  // Display modules up to and including the current module.
-  // If no current module is identified, show all available modules.
-  const visibleModules =
-    currentModuleIndex >= 0
-      ? dashboard.availableModules.slice(0, currentModuleIndex + 1)
-      : dashboard.availableModules;
-
   const deliveryByModuleId = new Map(
     dashboard.deliveries.map((delivery) => [delivery.moduleId, delivery]),
   );
 
-  // Group modules by phase (Phase 1, Phase 2, …), keeping program order.
+  // Each phase has its own progress and "current" module, so members can
+  // work on any phase (e.g. start Phase 2 before finishing Phase 1).
+  const phaseGroups = summarizeWorkbookPhases(dashboard).filter(
+    (phase) => phase.totalModules > 0,
+  );
+  const hasPhases = phaseGroups.length > 1;
+  const currentModuleIds = new Set(
+    phaseGroups.map((phase) => phase.currentModuleId).filter(Boolean),
+  );
+  const visibleModuleCount = phaseGroups.reduce(
+    (count, phase) => count + phase.visibleModules.length,
+    0,
+  );
   const phaseOf = (module: (typeof dashboard.modules)[number]) =>
     getModulePhaseInfo(module.moduleKey, module.moduleNumber);
-  const availableIds = new Set<string>(
-    dashboard.availableModules.map((module) => module.id),
-  );
-  const phaseNumbers = [
-    ...new Set<number>(
-      dashboard.modules.map((module) => phaseOf(module).phaseNumber),
-    ),
-  ].sort((a, b) => a - b);
-  const hasPhases = phaseNumbers.length > 1;
-
-  const phaseGroups = phaseNumbers
-    .map((phaseNumber) => {
-      const phase = getWorkbookPhase(phaseNumber);
-      const allModules = dashboard.modules.filter(
-        (module) => phaseOf(module).phaseNumber === phaseNumber,
-      );
-      const first = allModules[0];
-      const last = allModules.at(-1);
-
-      return {
-        phaseNumber,
-        phase,
-        modules: visibleModules.filter(
-          (module) => phaseOf(module).phaseNumber === phaseNumber,
-        ),
-        introductionOpen: Boolean(
-          phase?.introduction && first && availableIds.has(first.id),
-        ),
-        closingOpen: Boolean(
-          phase?.closing && last && dashboard.completedModuleIds.has(last.id),
-        ),
-        started: Boolean(
-          first && dashboard.completedModuleIds.has(first.id),
-        ),
-      };
-    })
-    .filter((group) => group.modules.length > 0);
 
   return (
     <main className="min-h-screen bg-[#080d2e] px-6 py-10 text-white">
@@ -162,7 +125,7 @@ export default async function WorkbookDashboardPage() {
             },
             {
               label: "Available",
-              value: `${visibleModules.length} / ${totalModules}`,
+              value: `${visibleModuleCount} / ${totalModules}`,
             },
             {
               label: "Completed",
@@ -199,9 +162,13 @@ export default async function WorkbookDashboardPage() {
           </Card>
         ) : (
           <section className="space-y-8">
-            {visibleModules.length > 0 ? (
+            {phaseGroups.length > 0 ? (
               phaseGroups.map((group) => (
-              <div key={group.phaseNumber} className="space-y-5">
+              <div
+                key={group.phaseNumber}
+                id={`phase-${group.phaseNumber}`}
+                className="space-y-5"
+              >
                 {hasPhases ? (
                   <div className="flex flex-col gap-4 rounded-[28px] border border-white/10 bg-white/[0.03] p-6 md:flex-row md:items-center md:justify-between">
                     <div>
@@ -209,49 +176,51 @@ export default async function WorkbookDashboardPage() {
                         Phase {group.phaseNumber}
                       </p>
                       <h2 className="mt-2 text-2xl font-black tracking-tight">
-                        {group.phase?.title ?? `Phase ${group.phaseNumber}`}
+                        {group.title}
                       </h2>
-                      {group.phase?.subtitle ? (
+                      {group.subtitle ? (
                         <p className="mt-1 text-sm text-[#7dd3fc]">
-                          {group.phase.subtitle}
+                          {group.subtitle}
                         </p>
                       ) : null}
+                      <p className="mt-2 text-xs text-slate-400">
+                        {group.completedModules} of {group.totalModules}{" "}
+                        modules completed
+                      </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {group.introductionOpen ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {group.primaryAction ? (
                         <Link
-                          href={phasePageHref(group.phaseNumber, "introduction")}
-                          className={
-                            group.started
-                              ? "inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10"
-                              : "inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#00c9ff] to-[#00ff9d] px-4 py-2 text-sm font-bold text-[#080d2e]"
-                          }
+                          href={group.primaryAction.href}
+                          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#00c9ff] to-[#00ff9d] px-4 py-2 text-sm font-bold text-[#080d2e]"
                         >
-                          {group.started
-                            ? "Read the introduction"
-                            : "Start here: read the introduction"}
+                          {group.primaryAction.label}
                           <ArrowRight size={14} />
                         </Link>
                       ) : null}
-                      {group.closingOpen ? (
+                      {group.waitingMessage ? (
+                        <span className="text-sm text-slate-400">
+                          {group.waitingMessage}
+                        </span>
+                      ) : null}
+                      {group.introductionHref &&
+                      group.status !== "not_started" ? (
                         <Link
-                          href={phasePageHref(group.phaseNumber, "closing")}
-                          className="inline-flex items-center gap-2 rounded-full border border-[#00ff9d]/30 px-4 py-2 text-sm font-semibold text-[#00ff9d] hover:bg-[#00ff9d]/10"
+                          href={group.introductionHref}
+                          className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10"
                         >
-                          Read the closing
-                          <ArrowRight size={14} />
+                          Read the introduction
                         </Link>
                       ) : null}
                     </div>
                   </div>
                 ) : null}
               <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
-                {group.modules.map((module) => {
+                {group.visibleModules.map((module) => {
                   const info = phaseOf(module);
                   const completed = dashboard.completedModuleIds.has(module.id);
 
-                  const current =
-                    dashboard.currentModule?.id === module.id && !completed;
+                  const current = currentModuleIds.has(module.id) && !completed;
 
                   const delivery = deliveryByModuleId.get(module.id);
 

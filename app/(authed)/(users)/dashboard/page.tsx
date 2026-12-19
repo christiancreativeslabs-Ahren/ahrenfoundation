@@ -12,7 +12,12 @@ import { eq, sql } from "drizzle-orm";
 import { auth } from "@/lib/auth/auth";
 import { db } from "@/db";
 import { programMembers } from "@/db/schema";
-import { getWorkbookMemberDashboard } from "@/lib/workbook";
+// import { getWorkbookMemberDashboard } from "@/lib/workbook";
+import {
+  getWorkbookMemberDashboard,
+  summarizeWorkbookPhases,
+} from "@/lib/workbook";
+import { WorkbookPhasesCard } from "@/components/workbook/workbook-phases-card";
 import { getMenteeWorkspaceData } from "@/lib/mentorship";
 import SignOutButton from "@/components/auth/sign-out-button";
 
@@ -125,6 +130,7 @@ export default async function MemberDashboardPage() {
   const completedModules = workbook.completedModuleIds.size;
   const totalModules = workbook.modules.length;
   const nextModule = workbook.currentModule;
+  const workbookPhases = summarizeWorkbookPhases(workbook);
 
   return (
     <main className="min-h-screen bg-[#080d2e] px-6 py-10 text-white">
@@ -171,6 +177,8 @@ export default async function MemberDashboardPage() {
             </div>
           ))}
         </section>
+
+        <WorkbookPhasesCard phases={workbookPhases} />
 
         <section className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr] items-start">
           {member.role !== "community" ? (
