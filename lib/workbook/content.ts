@@ -242,7 +242,8 @@ export const WORKBOOK_PHASES: WorkbookPhaseDefinition[] = [
     phaseNumber: 1,
     title: "The Creative Disciple",
     subtitle: "Christian Creativity Masterclass",
-    unlockMode: "schedule",
+    // unlockMode: "schedule",
+    unlockMode: "sequential",
   },
   {
     phaseNumber: 2,
@@ -275,7 +276,8 @@ const PHASE_2_MODULES: WorkbookModuleDefinition[] = [
     subtitle: "The Ministry of Words",
     subject:
       "Christian Creatives Club Masterclass - Module 1: Christian Creative Writers Club",
-    previewText: "The Ministry of Words: write with excellence, truth and purpose.",
+    previewText:
+      "The Ministry of Words: write with excellence, truth and purpose.",
     scriptures: [
       {
         text: "The Sovereign Lord has given me a well-instructed tongue, to know the word that sustains the weary. He wakens me morning by morning, wakens my ear to listen like one being instructed.",
@@ -1659,7 +1661,8 @@ export const AHREN_WORKBOOK_PROGRAM: WorkbookProgramDefinition = {
             "Your creativity grows through daily habits. And your person grows through intentional personal development — reading, learning, seeking feedback, and becoming more like Jesus Christ. The secret is not trying harder. The secret is showing up consistently and choosing to grow up spiritually and in every aspect of your life — even when you don't feel spiritual or creative, even when you're tired, even when it feels pointless.",
         },
         {
-          heading: "Lies the World Tells You About Habits & Personal Development",
+          heading:
+            "Lies the World Tells You About Habits & Personal Development",
           table: {
             headers: ["Lie", "Truth"],
             rows: [
@@ -2265,7 +2268,11 @@ export const AHREN_WORKBOOK_PROGRAM: WorkbookProgramDefinition = {
           heading:
             "Practical Guidance: Using Modern Tools to Serve God's Purpose. See a Few Examples Below:",
           table: {
-            headers: ["Tool Type", "How to Use for the Kingdom", "What to Avoid"],
+            headers: [
+              "Tool Type",
+              "How to Use for the Kingdom",
+              "What to Avoid",
+            ],
             rows: [
               [
                 "AI (ChatGPT, Claude, Deepseek, etc.)",
@@ -2621,7 +2628,12 @@ export const AHREN_WORKBOOK_PROGRAM: WorkbookProgramDefinition = {
           heading:
             "Real-Life Examples of Christians Impacting the World for Jesus",
           table: {
-            headers: ["Name / Organisation", "What They Do", "Skills Used", "Impact"],
+            headers: [
+              "Name / Organisation",
+              "What They Do",
+              "Skills Used",
+              "Impact",
+            ],
             rows: [
               [
                 "Hallow (Alex Jones)",

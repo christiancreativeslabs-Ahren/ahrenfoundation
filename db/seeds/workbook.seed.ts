@@ -5,7 +5,7 @@ async function main() {
   const { program, modules } = await upsertWorkbookFromDefinition(
     workbookSeedDefinition,
   );
-  // console.log(
+  console.log(
     `Workbook seed complete: ${program.name} (${modules.length} modules)`
   );
 }

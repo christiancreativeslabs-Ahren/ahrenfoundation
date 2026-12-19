@@ -132,9 +132,9 @@ export async function submitJoinApplication(
       });
     } catch (signUpError) {
       // console.error(
-        "community signUpEmail failed",
-        signUpError instanceof Error ? signUpError.message : signUpError,
-      );
+      //   "community signUpEmail failed",
+      //   signUpError instanceof Error ? signUpError.message : signUpError,
+      // );
       // Cascades to program_member and the list projection.
       await db
         .delete(joinApplications)
@@ -181,9 +181,9 @@ export async function submitJoinApplication(
       emailSent = result.sent;
     } catch (emailError) {
       // console.error(
-        "Join notification email failed:",
-        emailError instanceof Error ? emailError.message : emailError,
-      );
+      //   "Join notification email failed:",
+      //   emailError instanceof Error ? emailError.message : emailError,
+      // );
     }
 
     return {
@@ -195,9 +195,9 @@ export async function submitJoinApplication(
     };
   } catch (error) {
     // console.error(
-      "submitJoinApplication failed",
-      error instanceof Error ? error.message : error,
-    );
+    //   "submitJoinApplication failed",
+    //   error instanceof Error ? error.message : error,
+    // );
     return {
       ...initialState,
       error:

@@ -396,7 +396,7 @@ async function seedMentors() {
     const email = entry.email?.trim();
     if (!email) {
       skipped += 1;
-      // console.warn(
+      console.warn(
         `Skipping ${entry.fullName} because no email address was provided.`
       );
       continue;
@@ -405,7 +405,7 @@ async function seedMentors() {
     const authUser = await ensureAuthUser(entry);
     if (!authUser?.id) {
       skipped += 1;
-      // console.warn(
+      console.warn(
         `Skipping ${entry.fullName} because auth user creation failed.`
       );
       continue;
@@ -419,7 +419,7 @@ async function seedMentors() {
     }
   }
 
-  // console.log(
+  console.log(
     `Mentor seed complete. Created: ${created}, updated: ${updated}, skipped: ${skipped}.`
   );
 }

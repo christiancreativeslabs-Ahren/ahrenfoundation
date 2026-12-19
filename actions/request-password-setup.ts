@@ -24,9 +24,9 @@ export async function requestPasswordSetupAction(
   } catch (error) {
     // Same response either way so the form never reveals who is registered.
     // console.error(
-      "requestPasswordSetupAction failed",
-      error instanceof Error ? error.message : error,
-    );
+    //   "requestPasswordSetupAction failed",
+    //   error instanceof Error ? error.message : error,
+    // );
   }
 
   return { ok: true, message: genericSuccess };
